@@ -52,6 +52,8 @@ code{background:#00000066;border:1px solid var(--line);border-radius:6px;padding
 .feat p{margin:0;font-size:14px;color:var(--muted)}
 ul.plain{margin:6px 0;padding-left:1.3em;color:var(--muted);font-size:14.5px}
 ul.plain li{margin:5px 0}
+.launchwarn{background:var(--amber);color:var(--amber-ink);border-radius:12px;padding:12px 14px;margin:14px 0 4px;
+ font-weight:800;font-size:15px;text-align:left;line-height:1.55}
 .warn{border-color:#8a4b1f;background:#241a10}
 .warn h2{color:var(--amber)}
 label.f{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:10px 0 4px}
@@ -94,6 +96,8 @@ footer a{color:var(--cyan)}
  </div>
  <p class="hint" data-ja="スマホではこちらを使ってください。約1,260文字の短いコードで、本体（payload.js）をこのサイトから読み込みます。フル版は約6万文字あり、スマホのブックマーク編集では途中で切れて動かないことがあります。"
     data-en="Use this on mobile: a short ~1,260-character loader that fetches the payload from this site. The full version is ~60,000 characters and can get truncated when pasted into a mobile bookmark editor."></p>
+ <p class="launchwarn" role="note" data-ja="⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに interceptlet と入力し、☆付きのブックマーク候補をタップしてください。"
+    data-en="⚠ On Android Chrome, tapping it in the bookmarks list does NOT run it. On the target page, type interceptlet in the address bar and tap the bookmark suggestion with the star.">⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに interceptlet と入力し、☆付きのブックマーク候補をタップしてください。</p>
  <ol class="steps" style="text-align:left">
   <li data-ja="上のボタンでコードをコピーする" data-en="Copy the code with the button above"></li>
   <li data-ja="任意のページをブックマークし、編集で名前を interceptlet（短く打てる名前）に、URL欄を丸ごとコピーしたコードに置き換えて保存。URLが javascript: で始まっているか確認（アドレスバーに貼ると先頭が消えるので、必ずブックマークのURL欄に貼る）" data-en="Bookmark any page, edit it: name it interceptlet (short to type) and replace the whole URL field with the copied code. Check it starts with javascript: — paste into the bookmark URL field, not the address bar (Chrome strips the prefix there)"></li>
