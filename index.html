@@ -92,13 +92,14 @@ footer a{color:var(--cyan)}
   <button class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
   <span id="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
  </div>
- <p class="hint" data-ja="スマホではこちらを使ってください。約380文字の短いコードで、本体（payload.js）をこのサイトから読み込みます。フル版は約6万文字あり、スマホのブックマーク編集では途中で切れて動かないことがあります。"
-    data-en="Use this on mobile: a short ~380-character loader that fetches the payload from this site. The full version is ~60,000 characters and can get truncated when pasted into a mobile bookmark editor."></p>
+ <p class="hint" data-ja="スマホではこちらを使ってください。約1,260文字の短いコードで、本体（payload.js）をこのサイトから読み込みます。フル版は約6万文字あり、スマホのブックマーク編集では途中で切れて動かないことがあります。"
+    data-en="Use this on mobile: a short ~1,260-character loader that fetches the payload from this site. The full version is ~60,000 characters and can get truncated when pasted into a mobile bookmark editor."></p>
  <ol class="steps" style="text-align:left">
   <li data-ja="上のボタンでコードをコピーする" data-en="Copy the code with the button above"></li>
   <li data-ja="任意のページをブックマークし、編集で名前を interceptlet（短く打てる名前）に、URL欄を丸ごとコピーしたコードに置き換えて保存。URLが javascript: で始まっているか確認（アドレスバーに貼ると先頭が消えるので、必ずブックマークのURL欄に貼る）" data-en="Bookmark any page, edit it: name it interceptlet (short to type) and replace the whole URL field with the copied code. Check it starts with javascript: — paste into the bookmark URL field, not the address bar (Chrome strips the prefix there)"></li>
   <li data-ja="Android Chrome: 対象ページでアドレスバーをタップし interceptlet と入力、☆付きのブックマーク候補をタップすると起動します。ブックマーク一覧から開いても動きません" data-en="Android Chrome: on the target page, tap the address bar, type interceptlet, and tap the bookmark suggestion (with the star). Opening it from the bookmarks list does not run it"></li>
   <li data-ja="iPhone Safari: 対象ページを開いたままブックマーク一覧から interceptlet をタップ（またはアドレスバーに名前を入力して候補をタップ）" data-en="iPhone Safari: while viewing the target page, tap interceptlet in your bookmarks (or type its name in the address bar and tap the suggestion)"></li>
+  <li data-ja="起動するとまず画面下に「Interceptlet loading...」が出て、続いてパネルが開きます。loading すら出ない場合はブックマークレット自体が実行されていません（URLが javascript: で始まっているか、検索候補ではなく☆付きブックマーク候補をタップしたか、新規タブページではなく通常のページで実行したかを確認）。loading のあとエラーが出る場合は、そのサイトのCSPで外部スクリプトがブロックされています" data-en="On launch, an 'Interceptlet loading...' toast appears at the bottom, then the panel opens. If not even the toast appears, the bookmarklet itself did not run — check the URL starts with javascript:, that you tapped the bookmark suggestion (star), not a search suggestion, and that you are on a normal page, not a new-tab page. An error after the toast means the site's CSP blocks external scripts"></li>
  </ol>
  <div class="copyrow">
   <button class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用／約6万文字）" data-en="Copy full code (desktop / manual, ~60k chars)">フル版コードをコピー（PC・手動登録用／約6万文字）</button>
@@ -911,11 +912,21 @@ function interceptletMain() {
 }
 (function(){
   var code = 'javascript:void(' + encodeURIComponent('(' + interceptletMain.toString() + ')()') + ')';
-  var loader = "javascript:void((function(){if(window.__interceptlet){window.__interceptlet.show();return}" +
-    "var s=document.createElement('script');" +
+  // Loader: no literal spaces (bookmark URL editors may mangle them), immediate
+  // toast so the user can tell the bookmarklet itself ran, onload success
+  // check + timeout so a blocked/stale/hung payload never dies silently.
+  var loader = "javascript:void((function(d,t,s,done,fail){if(window.__interceptlet){window.__interceptlet.show();return}" +
+    "d=document;t=d.createElement('div');t.id='interceptlet-loading';" +
+    "t.textContent='Interceptlet\\x20loading...';" +
+    "t.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#11161d;color:#f0b429;border:1px\\x20solid\\x20#f0b429;border-radius:12px;padding:14px;font:700\\x2015px\\x20system-ui,sans-serif;text-align:center';" +
+    "(d.body||d.documentElement).appendChild(t);" +
+    "done=0;fail=function(m){if(done)return;done=1;t.remove();alert(m)};" +
+    "s=d.createElement('script');" +
+    "s.onload=function(){if(window.__interceptlet){done=1;t.remove()}else{fail('Interceptlet:\\x20payload\\x20loaded\\x20but\\x20did\\x20not\\x20start.\\x20Reload\\x20the\\x20page\\x20and\\x20try\\x20again.')}};" +
+    "s.onerror=function(){fail('Interceptlet:\\x20load\\x20failed.\\x20This\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.\\x20Use\\x20the\\x20full\\x20version\\x20on\\x20desktop.')};" +
+    "setTimeout(function(){fail('Interceptlet:\\x20timed\\x20out\\x20loading\\x20payload.\\x20Check\\x20your\\x20connection,\\x20or\\x20this\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.')},8000);" +
     "s.src='https://kurimob-cmd.github.io/Interceptlet/payload.js?t='+Date.now();" +
-    "s.onerror=function(){alert('Interceptlet: load failed. This site CSP may block external scripts. Use the full version on desktop.') };" +
-    "document.documentElement.appendChild(s)})())";
+    "d.documentElement.appendChild(s)})())";
   var link = document.getElementById('bmLink');
   link.href = code;
   function copyText(text){

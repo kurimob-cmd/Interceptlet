@@ -730,4 +730,5 @@ function interceptletMain() {
 }
 
 // Auto-run when loaded via the short loader bookmarklet (script tag).
-interceptletMain();
+// Alert on failure so a startup error never looks like "nothing happened".
+try { interceptletMain(); } catch (e) { alert('Interceptlet failed to start: ' + (e && e.message || e)); }

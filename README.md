@@ -20,7 +20,7 @@ A bookmarklet request interceptor. On any page, hook `fetch` / `XMLHttpRequest` 
 3. Open any page, click the bookmarklet, then submit a form — it stops in the panel. To stop fetch / XHR, type a URL pattern (substring, `*wildcard*`, or `/regex/`) in the panel first
 4. Edit it, then **Send** or **Drop**
 
-On mobile: copy the short loader (~380 chars) from the distribution page, bookmark any page, edit it — name it `interceptlet` and replace the whole URL field with the code (check it starts with `javascript:`; pasting into the address bar strips the prefix). Android Chrome: on the target page, type `interceptlet` in the address bar and tap the bookmark suggestion with the star (opening it from the bookmarks list does not run it). iPhone Safari: tap it in your bookmarks while viewing the target page. The full version is ~60,000 characters and can get truncated in a mobile bookmark editor. The loader fetches `payload.js` externally, so strict-CSP sites may block it — use the full version on desktop there.
+On mobile: copy the short loader (~1,260 chars) from the distribution page, bookmark any page, edit it — name it `interceptlet` and replace the whole URL field with the code (check it starts with `javascript:`; pasting into the address bar strips the prefix). Android Chrome: on the target page, type `interceptlet` in the address bar and tap the bookmark suggestion with the star (opening it from the bookmarks list does not run it). iPhone Safari: tap it in your bookmarks while viewing the target page. The full version is ~60,000 characters and can get truncated in a mobile bookmark editor. The loader fetches `payload.js` externally, so strict-CSP sites may block it — use the full version on desktop there.
 
 ## Limitations
 
