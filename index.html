@@ -89,11 +89,22 @@ footer a{color:var(--cyan)}
  <p class="hint" data-ja="このボタンをブックマークバーにドラッグ＆ドロップするだけ。クリックするとこのページ上でそのまま起動するので、下のデモで試せます。ブックマークバーが見えない場合は Ctrl+Shift+B（Mac: Cmd+Shift+B）。"
     data-en="Drag this button onto your bookmarks bar. Clicking it runs Interceptlet on this page, so you can try the demo below. If the bar is hidden: Ctrl+Shift+B (Mac: Cmd+Shift+B)."></p>
  <div class="copyrow">
-  <button class="btn" id="copyBtn" data-ja="コードをコピー（スマホ・手動登録用）" data-en="Copy code (mobile / manual install)">コードをコピー（スマホ・手動登録用）</button>
+  <button class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
   <span id="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
  </div>
- <p class="hint" data-ja="スマホの場合: 任意のページをブックマーク→編集でURL欄にコピーしたコードを貼り付け。対象ページでそのブックマークを開くと起動します。"
-    data-en="On mobile: bookmark any page, edit it, and paste the copied code into the URL field. Open that bookmark on the target page to run it."></p>
+ <p class="hint" data-ja="スマホではこちらを使ってください。約380文字の短いコードで、本体（payload.js）をこのサイトから読み込みます。フル版は約6万文字あり、スマホのブックマーク編集では途中で切れて動かないことがあります。"
+    data-en="Use this on mobile: a short ~380-character loader that fetches the payload from this site. The full version is ~60,000 characters and can get truncated when pasted into a mobile bookmark editor."></p>
+ <ol class="steps" style="text-align:left">
+  <li data-ja="上のボタンでコードをコピーする" data-en="Copy the code with the button above"></li>
+  <li data-ja="任意のページをブックマークし、編集で名前を interceptlet（短く打てる名前）に、URL欄を丸ごとコピーしたコードに置き換えて保存。URLが javascript: で始まっているか確認（アドレスバーに貼ると先頭が消えるので、必ずブックマークのURL欄に貼る）" data-en="Bookmark any page, edit it: name it interceptlet (short to type) and replace the whole URL field with the copied code. Check it starts with javascript: — paste into the bookmark URL field, not the address bar (Chrome strips the prefix there)"></li>
+  <li data-ja="Android Chrome: 対象ページでアドレスバーをタップし interceptlet と入力、☆付きのブックマーク候補をタップすると起動します。ブックマーク一覧から開いても動きません" data-en="Android Chrome: on the target page, tap the address bar, type interceptlet, and tap the bookmark suggestion (with the star). Opening it from the bookmarks list does not run it"></li>
+  <li data-ja="iPhone Safari: 対象ページを開いたままブックマーク一覧から interceptlet をタップ（またはアドレスバーに名前を入力して候補をタップ）" data-en="iPhone Safari: while viewing the target page, tap interceptlet in your bookmarks (or type its name in the address bar and tap the suggestion)"></li>
+ </ol>
+ <div class="copyrow">
+  <button class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用／約6万文字）" data-en="Copy full code (desktop / manual, ~60k chars)">フル版コードをコピー（PC・手動登録用／約6万文字）</button>
+ </div>
+ <p class="hint" data-ja="ローダー版は外部スクリプト読み込みのため、CSPの厳しいサイトではブロックされることがあります。その場合はフル版（ドラッグ登録）を使ってください。フル版はスマホでは切れる可能性があるためPC向けです。"
+    data-en="The loader fetches an external script, so sites with a strict CSP may block it — use the full version (drag install) there. The full version is desktop-oriented; it may truncate on mobile."></p>
 </section>
 
 <section class="card" aria-labelledby="howH">
@@ -152,13 +163,14 @@ footer a{color:var(--cyan)}
   <li data-ja="ページを遷移・リロードするとフックは消えます。遷移先でもう一度起動してください。" data-en="Hooks disappear on navigation or reload. Run it again on the next page."></li>
   <li data-ja="ファイルアップロード（File を含む FormData）は中身を編集できません。そのまま送信はできます。" data-en="File uploads (FormData containing Files) cannot be edited, but can be sent as-is."></li>
   <li data-ja="禁止ヘッダ（Origin、Cookie、Host など）はブラウザが自動で付けるため書き換えられません。" data-en="Forbidden headers (Origin, Cookie, Host, …) are set by the browser and cannot be rewritten."></li>
+  <li data-ja="スマホ用ローダー版は payload.js を外部から読み込むため、CSP（script-src）の厳しいサイトでは起動できないことがあります。その場合はPCでフル版を使ってください。" data-en="The mobile loader fetches payload.js externally, so strict-CSP (script-src) sites may block it. Use the full version on desktop there."></li>
  </ul>
 </section>
 
 <section class="card warn" aria-labelledby="safeH">
  <h2 id="safeH"><span data-ja="注意" data-en="Safety">注意</span></h2>
- <p style="margin:0;font-size:14.5px" data-ja="これは自分のサイトや、許可のある検証環境で使うための道具です。他人のサイトのリクエストを書き換える行為は、利用規約違反や不正アクセスにあたる場合があります。Interceptlet 自体は外部へ何も送信しません。すべての処理はあなたのブラウザの中で完結します。"
-    data-en="This is a tool for your own sites and authorized testing. Rewriting requests on someone else's site may violate their terms or the law. Interceptlet itself sends nothing anywhere — everything runs inside your browser."></p>
+ <p style="margin:0;font-size:14.5px" data-ja="これは自分のサイトや、許可のある検証環境で使うための道具です。他人のサイトのリクエストを書き換える行為は、利用規約違反や不正アクセスにあたる場合があります。スマホ用ローダー版は本体取得のため kurimob-cmd.github.io へ接続しますが、あなたのリクエスト内容を外部へ送信することはありません。処理はブラウザの中で完結します。"
+    data-en="This is a tool for your own sites and authorized testing. Rewriting requests on someone else's site may violate their terms or the law. The mobile loader connects to kurimob-cmd.github.io to fetch its payload, but never sends your request data anywhere — processing stays inside your browser."></p>
 </section>
 
 <footer>
@@ -236,7 +248,7 @@ function interceptletMain() {
   /* ---------- panel UI (Shadow DOM) ---------- */
   var host = document.createElement('div');
   host.id = 'interceptlet-host';
-  host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(94vw,470px);';
+  host.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;width:auto;max-width:470px;margin-left:auto;';
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML =
     '<style>' +
@@ -274,6 +286,9 @@ function interceptletMain() {
     '.hitem{display:block;width:100%;text-align:left;font-family:ui-monospace,monospace;font-size:12px;min-height:44px;margin:4px 0;word-break:break-all}' +
     '.st{font-weight:900}.ok{color:#7ee787}.ng{color:#ff9d97}' +
     'select{width:auto;min-height:44px;font-size:13.5px;font-weight:700}' +
+    '@media (max-width:520px){.panel{max-height:96dvh}.settings{max-height:30dvh;padding:8px 10px}' +
+    '.settings textarea.exclude{min-height:44px}.head{gap:6px;padding:8px 10px}button{padding:8px 10px}' +
+    '.body{padding:10px}.actions{bottom:-10px}.drop{flex-basis:80px}.row .m{flex-basis:104px}}' +
     '</style>' +
     '<div class="panel" role="dialog" aria-label="Interceptlet">' +
       '<div class="head">' +
@@ -896,21 +911,28 @@ function interceptletMain() {
 }
 (function(){
   var code = 'javascript:void(' + encodeURIComponent('(' + interceptletMain.toString() + ')()') + ')';
+  var loader = "javascript:void((function(){if(window.__interceptlet){window.__interceptlet.show();return}" +
+    "var s=document.createElement('script');" +
+    "s.src='https://kurimob-cmd.github.io/Interceptlet/payload.js?t='+Date.now();" +
+    "s.onerror=function(){alert('Interceptlet: load failed. This site CSP may block external scripts. Use the full version on desktop.') };" +
+    "document.documentElement.appendChild(s)})())";
   var link = document.getElementById('bmLink');
   link.href = code;
-  document.getElementById('copyBtn').addEventListener('click', function(){
+  function copyText(text){
     var msg = document.getElementById('copyMsg');
-    function done(){ msg.textContent = document.documentElement.lang === 'ja' ? 'コピーしました' : 'Copied'; }
+    function done(){ msg.textContent = (document.documentElement.lang === 'ja' ? 'コピーしました（' : 'Copied (') + text.length + (document.documentElement.lang === 'ja' ? '文字）' : ' chars)'); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(done, function(){ fallback(); });
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
     } else fallback();
     function fallback(){
       var ta = document.createElement('textarea');
-      ta.value = code; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = code; }
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = text; }
       ta.remove();
     }
-  });
+  }
+  document.getElementById('copyLoaderBtn').addEventListener('click', function(){ copyText(loader); });
+  document.getElementById('copyBtn').addEventListener('click', function(){ copyText(code); });
   // i18n
   var jaBtn = document.getElementById('langJa'), enBtn = document.getElementById('langEn');
   function setLang(lang){

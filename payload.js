@@ -67,7 +67,7 @@ function interceptletMain() {
   /* ---------- panel UI (Shadow DOM) ---------- */
   var host = document.createElement('div');
   host.id = 'interceptlet-host';
-  host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(94vw,470px);';
+  host.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;width:auto;max-width:470px;margin-left:auto;';
   var root = host.attachShadow({ mode: 'open' });
   root.innerHTML =
     '<style>' +
@@ -105,6 +105,9 @@ function interceptletMain() {
     '.hitem{display:block;width:100%;text-align:left;font-family:ui-monospace,monospace;font-size:12px;min-height:44px;margin:4px 0;word-break:break-all}' +
     '.st{font-weight:900}.ok{color:#7ee787}.ng{color:#ff9d97}' +
     'select{width:auto;min-height:44px;font-size:13.5px;font-weight:700}' +
+    '@media (max-width:520px){.panel{max-height:96dvh}.settings{max-height:30dvh;padding:8px 10px}' +
+    '.settings textarea.exclude{min-height:44px}.head{gap:6px;padding:8px 10px}button{padding:8px 10px}' +
+    '.body{padding:10px}.actions{bottom:-10px}.drop{flex-basis:80px}.row .m{flex-basis:104px}}' +
     '</style>' +
     '<div class="panel" role="dialog" aria-label="Interceptlet">' +
       '<div class="head">' +
@@ -725,3 +728,6 @@ function interceptletMain() {
   };
   render();
 }
+
+// Auto-run when loaded via the short loader bookmarklet (script tag).
+interceptletMain();
