@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interceptlet — ブラウザだけでリクエストを止めて書き換える</title>
+<meta name="description" content="A bookmarklet that intercepts fetch, XHR and form submissions on any page, lets you edit URL, method, headers and body, then send or drop. No install, no proxy, no CORS wall.">
+<meta property="og:title" content="Interceptlet — Stop any request. Rewrite it. Send it.">
+<meta property="og:description" content="Bookmarklet request interceptor: hook fetch / XHR / form submit on any page, edit before sending. No install, no proxy, runs in the page so CORS does not apply.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/Interceptlet/">
+<meta name="twitter:card" content="summary">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--ink:#e6edf3;--muted:#a8b8c8;--amber:#f0b429;--amber-ink:#241a00;--green:#7ee787;--cyan:#79c0ff;--red:#ff7b72;--line:#30363d}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a2436 0%,var(--bg) 60%);color:var(--ink);
+ font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;min-height:100dvh;line-height:1.65}
+.wrap{width:min(94vw,860px);margin:0 auto;padding:14px 0 40px}
+header{text-align:center;padding:18px 0 6px}
+.logo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:1px}
+.logo .a{color:var(--amber)} .logo .g{color:var(--green)}
+.tag{font-size:clamp(15px,4vw,19px);font-weight:700;margin-top:4px}
+.sub{color:var(--muted);font-size:14px;max-width:640px;margin:8px auto 0}
+.toprow{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.seg{display:flex;background:#00000066;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:14px;padding:8px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.card h2{margin:0 0 10px;font-size:19px}
+.card h2 .n{color:var(--amber);font-family:ui-monospace,monospace}
+.install{text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border-color:#8a6d1f}
+.dragbtn{display:inline-flex;align-items:center;gap:10px;background:var(--amber);color:var(--amber-ink);font-weight:900;
+ font-size:19px;text-decoration:none;padding:14px 30px;border-radius:14px;min-height:56px;cursor:grab;
+ box-shadow:0 4px 0 #8a6d1f,0 10px 24px #0009}
+.dragbtn:active{cursor:grabbing}
+.hint{color:var(--muted);font-size:13.5px;margin-top:10px}
+.copyrow{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;min-height:44px;
+ padding:10px 18px;font-size:14.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+ol.steps{margin:6px 0;padding-left:1.4em}
+ol.steps li{margin:7px 0}
+ol.steps b{color:var(--green)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:#00000066;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;color:var(--green)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:14.5px;margin:10px 0}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-height:36px;display:inline-flex;align-items:center}
+.flow i{color:var(--amber);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.feat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.feat h3{margin:0 0 5px;font-size:15.5px;color:var(--cyan)}
+.feat p{margin:0;font-size:14px;color:var(--muted)}
+ul.plain{margin:6px 0;padding-left:1.3em;color:var(--muted);font-size:14.5px}
+ul.plain li{margin:5px 0}
+.warn{border-color:#8a4b1f;background:#241a10}
+.warn h2{color:var(--amber)}
+label.f{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+input[type=text],textarea{width:100%;background:#0a0e14;color:var(--ink);border:1px solid var(--line);border-radius:10px;
+ padding:11px 12px;font-size:16px;font-family:inherit}
+textarea{font-family:ui-monospace,monospace;font-size:14px;min-height:64px}
+#demoOut{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,monospace;
+ font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;color:var(--green)}
+#received{display:none;background:#123524;border:1px solid #2a5c3e;color:#c8f7d4;border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:700;word-break:break-all}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.9}
+footer a{color:var(--cyan)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<div class="wrap">
+<header>
+ <div class="logo"><span class="a">Intercept</span><span class="g">let</span></div>
+ <div class="tag" data-ja="リクエストを止めて、書き換えて、送る。" data-en="Stop any request. Rewrite it. Send it.">リクエストを止めて、書き換えて、送る。</div>
+ <p class="sub" data-ja="ブックマークレット型のリクエスト・インターセプター。任意のページで fetch / XHR / フォーム送信を横取りし、URL・メソッド・ヘッダ・ボディを編集してから送信（または破棄）できます。インストール不要、プロキシ不要。そのページ自身のオリジンで動くので CORS の壁がありません。"
+    data-en="A bookmarklet request interceptor. On any page, hook fetch / XHR / form submissions and edit the URL, method, headers and body before sending — or drop it. No install, no proxy. It runs in the page's own origin, so CORS does not apply."></p>
+ <div class="toprow">
+  <div class="seg" role="group" aria-label="Language">
+   <button id="langJa" aria-pressed="true">日本語</button>
+   <button id="langEn" aria-pressed="false">English</button>
+  </div>
+ </div>
+</header>
+
+<div id="received" role="status"></div>
+
+<section class="card install" aria-labelledby="installH">
+ <h2 id="installH"><span class="n">1.</span> <span data-ja="ブックマークバーへドラッグ" data-en="Drag to your bookmarks bar">ブックマークバーへドラッグ</span></h2>
+ <p><a id="bmLink" class="dragbtn" href="#" draggable="true">🪝 Interceptlet</a></p>
+ <p class="hint" data-ja="このボタンをブックマークバーにドラッグ＆ドロップするだけ。クリックするとこのページ上でそのまま起動するので、下のデモで試せます。ブックマークバーが見えない場合は Ctrl+Shift+B（Mac: Cmd+Shift+B）。"
+    data-en="Drag this button onto your bookmarks bar. Clicking it runs Interceptlet on this page, so you can try the demo below. If the bar is hidden: Ctrl+Shift+B (Mac: Cmd+Shift+B)."></p>
+ <div class="copyrow">
+  <button class="btn" id="copyBtn" data-ja="コードをコピー（スマホ・手動登録用）" data-en="Copy code (mobile / manual install)">コードをコピー（スマホ・手動登録用）</button>
+  <span id="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
+ </div>
+ <p class="hint" data-ja="スマホの場合: 任意のページをブックマーク→編集でURL欄にコピーしたコードを貼り付け。対象ページでそのブックマークを開くと起動します。"
+    data-en="On mobile: bookmark any page, edit it, and paste the copied code into the URL field. Open that bookmark on the target page to run it."></p>
+</section>
+
+<section class="card" aria-labelledby="howH">
+ <h2 id="howH"><span class="n">2.</span> <span data-ja="使い方" data-en="How it works">使い方</span></h2>
+ <div class="flow" aria-hidden="true">
+  <span data-ja="ページを開く" data-en="Open a page">ページを開く</span><i>→</i>
+  <span data-ja="ブックマークレット起動" data-en="Run Interceptlet">ブックマークレット起動</span><i>→</i>
+  <span data-ja="送信を横取り" data-en="Submit is intercepted">送信を横取り</span><i>→</i>
+  <span data-ja="内容を編集" data-en="Edit the request">内容を編集</span><i>→</i>
+  <span data-ja="送信 / 破棄" data-en="Send / Drop">送信 / 破棄</span><i>→</i>
+  <span data-ja="遷移・結果表示" data-en="Navigate / see result">遷移・結果表示</span>
+ </div>
+ <ol class="steps">
+  <li data-ja="調べたいページを開き、ブックマークバーの Interceptlet をクリック。右下にパネルが出ます。" data-en="Open the page you want to inspect and click Interceptlet in your bookmarks bar. A panel appears at the bottom right."></li>
+  <li data-ja="普通に操作して送信。フォーム送信はサーバーへ行く前に止まります。fetch / XHR は記録のみで、パネルのURLパターンに一致したものだけ止まります（アナリティクス系は自動除外、同時に止めるのは1件まで）。" data-en="Use the page normally and submit. Form submits stop before reaching the server. fetch / XHR are record-only and stop only when they match the URL pattern in the panel (analytics traffic is auto-excluded; only one request is held at a time)."></li>
+  <li data-ja="パネルで URL・メソッド・ヘッダ・ボディ（フォームはフィールド一覧）を書き換えます。" data-en="In the panel, rewrite the URL, method, headers and body (form fields are listed one by one)."></li>
+  <li data-ja="「送信」で編集後の内容が送られます。fetch / XHR は結果（ステータスとレスポンス）がパネルに表示され、フォームはそのままページ遷移します。「破棄」なら送られません。" data-en="Hit Send and the edited request goes out. fetch / XHR results (status + response) show in the panel; forms navigate as usual. Drop discards it."></li>
+ </ol>
+</section>
+
+<section class="card" aria-labelledby="demoH">
+ <h2 id="demoH"><span class="n">3.</span> <span data-ja="このページで試す" data-en="Try it on this page">このページで試す</span></h2>
+ <p class="hint" style="margin-top:0" data-ja="まず上のボタンをクリックして Interceptlet を起動してください。フォーム送信はそのまま止まります。fetch / XHR は記録のみなので、止めたい場合はパネルのURLパターンに jsonplaceholder と入れてから実行してください。"
+    data-en="First click the button above to start Interceptlet here. The form submit stops as-is. fetch / XHR are record-only — to stop them, put jsonplaceholder in the panel URL pattern first."></p>
+ <form id="demoForm" method="get" action="">
+  <label class="f" for="demoName" data-ja="名前（フォーム送信デモ）" data-en="Name (form demo)">名前（フォーム送信デモ）</label>
+  <input type="text" id="demoName" name="name" value="yoshi">
+  <label class="f" for="demoMsg" data-ja="メッセージ" data-en="Message">メッセージ</label>
+  <input type="text" id="demoMsg" name="message" value="hello">
+  <input type="hidden" name="secret" value="hidden-value">
+  <div class="copyrow" style="justify-content:flex-start">
+   <button class="btn primary" type="submit" name="via" value="form" data-ja="フォームを送信" data-en="Submit form">フォームを送信</button>
+   <button class="btn" type="button" id="demoFetch" data-ja="fetch を送る" data-en="Send fetch">fetch を送る</button>
+   <button class="btn" type="button" id="demoXhr" data-ja="XHR を送る" data-en="Send XHR">XHR を送る</button>
+  </div>
+ </form>
+ <label class="f" data-ja="デモ結果" data-en="Demo output">デモ結果</label>
+ <div id="demoOut" aria-live="polite">—</div>
+</section>
+
+<section class="card" aria-labelledby="featH">
+ <h2 id="featH"><span data-ja="できること" data-en="What it hooks">できること</span></h2>
+ <div class="grid">
+  <div class="feat"><h3>fetch</h3><p data-ja="既定は記録のみ。URLパターンに一致したものだけ止めて、URL・メソッド・ヘッダ・ボディを編集できます。" data-en="Record-only by default. Only pattern matches stop, for editing URL, method, headers and body."></p></div>
+  <div class="feat"><h3>XMLHttpRequest</h3><p data-ja="open / setRequestHeader / send を横取り。既定は記録のみ、URLパターン一致で止めて書き換え可能。" data-en="Hooks open / setRequestHeader / send. Record-only by default; pattern matches pause for rewriting."></p></div>
+  <div class="feat"><h3 data-ja="フォーム送信" data-en="Form submit">フォーム送信</h3><p data-ja="submit イベントと form.submit() の両方。hidden フィールドも見えて、追加・削除・値変更が可能。遷移あり／fetch送信（遷移なし）を選べます。" data-en="Both submit events and form.submit(). Hidden fields are visible; add, remove, change values. Send with navigation, or via fetch without leaving the page."></p></div>
+  <div class="feat"><h3 data-ja="通信量の多いサイトでも" data-en="Busy-site safe">通信量の多いサイトでも</h3><p data-ja="同時に止めるのは1件までで、他は素通り。アナリティクス系は自動除外。編集タイムアウト（既定60秒）でそのまま送信します。記録と結果は履歴に残ります。" data-en="Only one request is held at a time; the rest pass through. Analytics is auto-excluded. An edit timeout (60s default) sends as-is. Records and results stay in history."></p></div>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="limitH">
+ <h2 id="limitH"><span data-ja="制限" data-en="Limitations">制限</span></h2>
+ <ul class="plain">
+  <li data-ja="ページ遷移そのもの（リンククリック、アドレスバー入力）は横取りできません。フォーム送信の遷移は編集できます。" data-en="Plain navigation (link clicks, address bar) cannot be intercepted. Form-submit navigation can be edited."></li>
+  <li data-ja="iframe の中、WebSocket、Service Worker 経由の通信は対象外です。ブックマークレットは実行したページのメインスレッドだけに効きます。" data-en="Requests inside iframes, WebSocket traffic, and Service Worker traffic are out of scope. It hooks the main frame of the page you run it on."></li>
+  <li data-ja="ページを遷移・リロードするとフックは消えます。遷移先でもう一度起動してください。" data-en="Hooks disappear on navigation or reload. Run it again on the next page."></li>
+  <li data-ja="ファイルアップロード（File を含む FormData）は中身を編集できません。そのまま送信はできます。" data-en="File uploads (FormData containing Files) cannot be edited, but can be sent as-is."></li>
+  <li data-ja="禁止ヘッダ（Origin、Cookie、Host など）はブラウザが自動で付けるため書き換えられません。" data-en="Forbidden headers (Origin, Cookie, Host, …) are set by the browser and cannot be rewritten."></li>
+ </ul>
+</section>
+
+<section class="card warn" aria-labelledby="safeH">
+ <h2 id="safeH"><span data-ja="注意" data-en="Safety">注意</span></h2>
+ <p style="margin:0;font-size:14.5px" data-ja="これは自分のサイトや、許可のある検証環境で使うための道具です。他人のサイトのリクエストを書き換える行為は、利用規約違反や不正アクセスにあたる場合があります。Interceptlet 自体は外部へ何も送信しません。すべての処理はあなたのブラウザの中で完結します。"
+    data-en="This is a tool for your own sites and authorized testing. Rewriting requests on someone else's site may violate their terms or the law. Interceptlet itself sends nothing anywhere — everything runs inside your browser."></p>
+</section>
+
+<footer>
+ Interceptlet — <span data-ja="ブラウザだけ・登録不要・無料" data-en="Browser-only, no sign-up, free">ブラウザだけ・登録不要・無料</span><br>
+ <a href="https://github.com/kurimob-cmd">github.com/kurimob-cmd</a>
+</footer>
+</div>
+<script>
+function interceptletMain() {
+  'use strict';
+  if (window.__interceptlet) { window.__interceptlet.show(); return; }
+  var JA = (navigator.language || '').toLowerCase().indexOf('ja') === 0;
+  var L = JA ? {
+    title: 'Interceptlet', waiting: 'フォーム送信待ち… fetch / XHR は記録のみです（URLパターン一致で停止）',
+    on: '横取り中', off: '停止中', scopeAll: '全部', scopeSame: '同一オリジンのみ',
+    send: '送信', sendFetch: 'fetchで送信（遷移なし）', drop: '破棄', sendAll: '待機中を全部そのまま送信',
+    method: 'メソッド', url: 'URL', headers: 'ヘッダ（1行に Name: value）', body: 'ボディ',
+    fields: 'フィールド', addField: '＋ フィールド追加', queue: '待機', history: '履歴',
+    result: '結果', dropped: '破棄しました', noBody: '（ボディなし）',
+    fileNote: 'ファイルを含むためボディは編集できません。そのまま送信できます。',
+    close: '終了（フック解除）', collapse: '最小化', expand: '開く',
+    formNote: '送信するとページ遷移します。fetch送信なら遷移せず結果を表示します。',
+    pattern: '停止するURLパターン（fetch / XHR 用）', patternPh: '例: /api/checkout  *order*  /regex/',
+    patternNote: 'フォーム送信は常に停止。fetch / XHR はパターン一致時のみ停止し、それ以外は記録のみ。アナリティクス系は自動除外。同時に止めるのは1件までで、他は素通りします。',
+    timeout: '編集タイムアウト（そのまま送信）', timeoutOff: 'なし', autoSend: 'あと {s} 秒でそのまま送信します（入力で延長）', rec: '記録'
+  } : {
+    title: 'Interceptlet', waiting: 'Waiting for a form submit… fetch / XHR are record-only (stopped only on URL pattern match)',
+    on: 'Intercepting', off: 'Paused', scopeAll: 'All origins', scopeSame: 'Same-origin only',
+    send: 'Send', sendFetch: 'Send via fetch (no navigation)', drop: 'Drop', sendAll: 'Send all queued as-is',
+    method: 'Method', url: 'URL', headers: 'Headers (one "Name: value" per line)', body: 'Body',
+    fields: 'Fields', addField: '+ Add field', queue: 'queued', history: 'History',
+    result: 'Result', dropped: 'Dropped', noBody: '(no body)',
+    fileNote: 'Contains files: body cannot be edited, but can be sent as-is.',
+    close: 'Close (remove hooks)', collapse: 'Minimize', expand: 'Open',
+    formNote: 'Send navigates the page. Fetch-send shows the result without navigating.',
+    pattern: 'Stop URL pattern (for fetch / XHR)', patternPh: 'e.g. /api/checkout  *order*  /regex/',
+    patternNote: 'Form submits always stop. fetch / XHR stop only on pattern match, otherwise record-only. Analytics traffic is auto-excluded. Only one request is held at a time; others pass through.',
+    timeout: 'Edit timeout (send as-is)', timeoutOff: 'Off', autoSend: 'Sending as-is in {s}s (typing extends)', rec: 'REC'
+  };
+
+  var origFetch = window.fetch;
+  var xhrProto = XMLHttpRequest.prototype;
+  var origOpen = xhrProto.open, origSetHeader = xhrProto.setRequestHeader,
+      origSend = xhrProto.send, origAbort = xhrProto.abort;
+  var formProto = HTMLFormElement.prototype;
+  var origFormSubmit = formProto.submit;
+
+  var state = { on: true, sameOnly: false, queue: [], current: null, history: [], collapsed: false,
+                pattern: '', timeoutSec: 60, timer: null, tick: null, deadline: 0 };
+
+  /* ---------- panel UI (Shadow DOM) ---------- */
+  var host = document.createElement('div');
+  host.id = 'interceptlet-host';
+  host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;width:min(94vw,470px);';
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML =
+    '<style>' +
+    ':host{all:initial}' +
+    '*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif}' +
+    '.panel{background:#11161d;color:#e6edf3;border:1px solid #3a4552;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.65);overflow:hidden;font-size:14px;line-height:1.5}' +
+    '.head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1a2230;border-bottom:1px solid #30363d;flex-wrap:wrap}' +
+    '.title{font-weight:900;font-size:15px;color:#f0b429;letter-spacing:.5px}' +
+    '.badge{background:#7a2d12;color:#ffd8a8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}' +
+    '.sp{flex:1}' +
+    'button{cursor:pointer;border-radius:9px;border:1px solid #3a4552;background:#232d3b;color:#e6edf3;font-weight:700;font-size:13.5px;min-height:44px;padding:8px 13px}' +
+    'button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #79c0ff;outline-offset:1px}' +
+    '.tog[aria-pressed="true"]{background:#f0b429;color:#241a00;border-color:#f0b429}' +
+    '.body{max-height:calc(88dvh - 64px);overflow:auto;padding:12px}' +
+    '.settings{padding:10px 12px;border-bottom:1px solid #30363d;background:#0f141c}' +
+    '.settings label{margin:0 0 4px}' +
+    '.setrow{display:flex;align-items:center;gap:8px;margin-top:8px}.setrow label{margin:0;flex:1}' +
+    '.kind{display:inline-block;font-family:ui-monospace,monospace;font-weight:800;font-size:12px;background:#123524;color:#7ee787;border:1px solid #2a5c3e;border-radius:6px;padding:2px 8px;text-transform:uppercase}' +
+    'label{display:block;font-size:12.5px;font-weight:800;color:#a8b8c8;margin:10px 0 4px}' +
+    'input[type=text],textarea,select{width:100%;background:#0a0e14;color:#e6edf3;border:1px solid #3a4552;border-radius:9px;padding:10px;font-size:16px}' +
+    'textarea{font-family:ui-monospace,monospace;font-size:13.5px;min-height:74px;resize:vertical}' +
+    '.row{display:flex;gap:8px}.row>*{flex:1}.row .m{flex:0 0 118px}' +
+    '.frow{display:flex;gap:6px;margin:6px 0}.frow input{flex:1;min-width:0}' +
+    '.frow .del{flex:0 0 44px;padding:8px 0;color:#ff9d97}' +
+    '.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;position:sticky;bottom:-12px;background:#11161d;padding:10px 0 12px}' +
+    '.send{background:#166e2e;color:#fff;border-color:#166e2e;flex:1;font-size:15px}' +
+    '.sendf{background:#1c4d7a;color:#fff;border-color:#1c4d7a;flex:1}' +
+    '.drop{background:#b62324;color:#fff;border-color:#b62324;flex:0 0 96px}' +
+    '.note{color:#a8b8c8;font-size:12.5px;margin-top:8px}' +
+    '.waiting{color:#a8b8c8;text-align:center;padding:18px 6px;font-weight:700}' +
+    '.result{background:#0a0e14;border:1px solid #30363d;border-radius:10px;padding:10px;margin-top:12px;font-family:ui-monospace,monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;color:#c8f7d4}' +
+    '.hist{margin-top:12px}.hist h4{margin:0 0 6px;font-size:12.5px;color:#a8b8c8}' +
+    '.hitem{display:block;width:100%;text-align:left;font-family:ui-monospace,monospace;font-size:12px;min-height:44px;margin:4px 0;word-break:break-all}' +
+    '.st{font-weight:900}.ok{color:#7ee787}.ng{color:#ff9d97}' +
+    'select{width:auto;min-height:44px;font-size:13.5px;font-weight:700}' +
+    '</style>' +
+    '<div class="panel" role="dialog" aria-label="Interceptlet">' +
+      '<div class="head">' +
+        '<span class="title">🪝 ' + L.title + '</span>' +
+        '<span class="badge" id="qBadge" hidden></span>' +
+        '<span class="sp"></span>' +
+        '<button class="tog" id="onBtn" aria-pressed="true">' + L.on + '</button>' +
+        '<select id="scopeSel" aria-label="scope"><option value="all">' + L.scopeAll + '</option><option value="same">' + L.scopeSame + '</option></select>' +
+        '<button id="collapseBtn" aria-label="' + L.collapse + '">−</button>' +
+        '<button id="closeBtn" aria-label="' + L.close + '">✕</button>' +
+      '</div>' +
+      '<div class="settings" id="settingsEl">' +
+        '<label for="patternIn">' + L.pattern + '</label>' +
+        '<input type="text" id="patternIn" placeholder="' + L.patternPh + '" autocomplete="off" spellcheck="false">' +
+        '<div class="setrow"><label for="timeoutSel">' + L.timeout + '</label>' +
+        '<select id="timeoutSel"><option value="0">' + L.timeoutOff + '</option><option value="5">5s</option><option value="15">15s</option><option value="30">30s</option><option value="60" selected>60s</option><option value="120">120s</option></select></div>' +
+        '<div class="note">' + L.patternNote + '</div>' +
+      '</div>' +
+      '<div class="body" id="bodyEl"></div>' +
+    '</div>';
+  (document.body || document.documentElement).appendChild(host);
+  var bodyEl = root.getElementById('bodyEl');
+  var settingsEl = root.getElementById('settingsEl');
+  var patternIn = root.getElementById('patternIn');
+  patternIn.oninput = function () { state.pattern = patternIn.value; };
+  root.getElementById('timeoutSel').onchange = function (e) {
+    state.timeoutSec = parseInt(e.target.value, 10) || 0;
+    if (state.current) { startTimer(); render(); }
+  };
+  bodyEl.addEventListener('input', function () { if (state.current) startTimer(); });
+  var qBadge = root.getElementById('qBadge');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function updateBadge() {
+    var n = state.queue.length;
+    qBadge.hidden = n === 0;
+    qBadge.textContent = n + ' ' + L.queue;
+  }
+
+  /* ---------- queue / editor ---------- */
+  function enqueue(req) {
+    return new Promise(function (resolve) {
+      req.resolve = resolve;
+      state.queue.push(req);
+      updateBadge();
+      pump();
+    });
+  }
+  function clearTimer() {
+    if (state.timer) clearTimeout(state.timer);
+    if (state.tick) clearInterval(state.tick);
+    state.timer = null; state.tick = null; state.deadline = 0;
+  }
+  function startTimer() {
+    clearTimer();
+    if (!state.current || !state.timeoutSec) return;
+    state.deadline = Date.now() + state.timeoutSec * 1000;
+    state.timer = setTimeout(function () {
+      var req = state.current;
+      if (!req) return;
+      decide({ action: 'send', viaFetch: false, method: req.method, url: req.url,
+               headers: req.headers, bodyText: req.bodyText, bodyChanged: false, asIs: true, timedOut: true });
+    }, state.timeoutSec * 1000);
+    state.tick = setInterval(function () {
+      var n = root.getElementById('countNote');
+      if (n) n.textContent = L.autoSend.replace('{s}', Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000)));
+    }, 500);
+  }
+  function busy() { return !!state.current || state.queue.length > 0; }
+  function pump() {
+    if (state.current || !state.queue.length) { render(); return; }
+    state.current = state.queue.shift();
+    updateBadge();
+    render();
+    startTimer();
+  }
+  function decide(decision) {
+    clearTimer();
+    var req = state.current;
+    state.current = null;
+    if (req) req.resolve(decision);
+    pump();
+  }
+  function headersToText(headers) {
+    return headers.map(function (h) { return h[0] + ': ' + h[1]; }).join('\n');
+  }
+  function textToHeaders(text) {
+    var out = [];
+    text.split('\n').forEach(function (line) {
+      var i = line.indexOf(':');
+      if (i > 0) out.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+    });
+    return out;
+  }
+
+  function render() {
+    bodyEl.innerHTML = '';
+    if (state.collapsed) { bodyEl.style.display = 'none'; settingsEl.style.display = 'none'; return; }
+    bodyEl.style.display = ''; settingsEl.style.display = '';
+    var req = state.current;
+    if (!req) {
+      bodyEl.appendChild(el('div', 'waiting', L.waiting));
+    } else {
+      var kind = el('span', 'kind', req.kind);
+      bodyEl.appendChild(kind);
+      if (state.timeoutSec) {
+        var cn = el('div', 'note', L.autoSend.replace('{s}', state.timeoutSec));
+        cn.id = 'countNote'; cn.setAttribute('aria-live', 'polite');
+        bodyEl.appendChild(cn);
+      }
+      var row = el('div', 'row');
+      var mWrap = el('div', 'm');
+      mWrap.appendChild(el('label', null, L.method));
+      var methodIn = el('input'); methodIn.type = 'text'; methodIn.value = req.method;
+      methodIn.setAttribute('aria-label', L.method);
+      mWrap.appendChild(methodIn);
+      var uWrap = el('div');
+      uWrap.appendChild(el('label', null, L.url));
+      var urlIn = el('input'); urlIn.type = 'text'; urlIn.value = req.url;
+      urlIn.setAttribute('aria-label', L.url);
+      uWrap.appendChild(urlIn);
+      row.appendChild(mWrap); row.appendChild(uWrap);
+      bodyEl.appendChild(row);
+
+      var headersIn = null, bodyIn = null, fieldRows = null;
+      if (req.kind !== 'form') {
+        bodyEl.appendChild(el('label', null, L.headers));
+        headersIn = el('textarea'); headersIn.value = headersToText(req.headers);
+        headersIn.setAttribute('aria-label', L.headers);
+        bodyEl.appendChild(headersIn);
+        bodyEl.appendChild(el('label', null, L.body));
+        bodyIn = el('textarea');
+        bodyIn.value = req.bodyText == null ? '' : req.bodyText;
+        bodyIn.placeholder = L.noBody;
+        bodyIn.setAttribute('aria-label', L.body);
+        if (!req.bodyEditable) bodyIn.disabled = true;
+        bodyEl.appendChild(bodyIn);
+        if (!req.bodyEditable && req.bodyText != null) bodyEl.appendChild(el('div', 'note', L.fileNote));
+      } else {
+        bodyEl.appendChild(el('label', null, L.fields));
+        fieldRows = el('div');
+        req.fields.forEach(function (f) { fieldRows.appendChild(makeFieldRow(f)); });
+        bodyEl.appendChild(fieldRows);
+        var addBtn = el('button', null, L.addField);
+        addBtn.type = 'button';
+        addBtn.onclick = function () {
+          var f = { name: '', value: '', control: null, added: true };
+          req.fields.push(f);
+          fieldRows.appendChild(makeFieldRow(f));
+        };
+        bodyEl.appendChild(addBtn);
+        bodyEl.appendChild(el('div', 'note', L.formNote));
+      }
+
+      function makeFieldRow(f) {
+        var r = el('div', 'frow');
+        var n = el('input'); n.type = 'text'; n.value = f.name; n.placeholder = 'name';
+        n.setAttribute('aria-label', 'field name');
+        var v = el('input'); v.type = 'text'; v.value = f.value; v.placeholder = 'value';
+        v.setAttribute('aria-label', 'field value');
+        if (f.file) { v.disabled = true; v.value = '(file)'; }
+        n.oninput = function () { f.name = n.value; };
+        v.oninput = function () { f.value = v.value; };
+        var del = el('button', 'del', '✕'); del.type = 'button';
+        del.setAttribute('aria-label', 'remove field');
+        del.onclick = function () {
+          f.removed = true;
+          r.remove();
+        };
+        r.appendChild(n); r.appendChild(v); r.appendChild(del);
+        return r;
+      }
+
+      var actions = el('div', 'actions');
+      var sendBtn = el('button', 'send', L.send); sendBtn.type = 'button';
+      sendBtn.onclick = function () {
+        decide({
+          action: 'send', viaFetch: false,
+          method: methodIn.value.trim().toUpperCase() || req.method,
+          url: urlIn.value.trim() || req.url,
+          headers: headersIn ? textToHeaders(headersIn.value) : req.headers,
+          bodyText: bodyIn ? bodyIn.value : req.bodyText,
+          bodyChanged: bodyIn ? bodyIn.value !== (req.bodyText || '') : false
+        });
+      };
+      actions.appendChild(sendBtn);
+      if (req.kind === 'form') {
+        var sfBtn = el('button', 'sendf', L.sendFetch); sfBtn.type = 'button';
+        sfBtn.onclick = function () {
+          decide({
+            action: 'send', viaFetch: true,
+            method: methodIn.value.trim().toUpperCase() || req.method,
+            url: urlIn.value.trim() || req.url,
+            headers: req.headers, bodyText: null, bodyChanged: false
+          });
+        };
+        actions.appendChild(sfBtn);
+      }
+      var dropBtn = el('button', 'drop', L.drop); dropBtn.type = 'button';
+      dropBtn.onclick = function () { decide({ action: 'drop' }); };
+      actions.appendChild(dropBtn);
+      bodyEl.appendChild(actions);
+
+      if (state.queue.length) {
+        var allBtn = el('button', null, L.sendAll + ' (' + state.queue.length + ')');
+        allBtn.type = 'button'; allBtn.style.marginTop = '8px'; allBtn.style.width = '100%';
+        allBtn.onclick = function () {
+          var pending = state.queue.splice(0);
+          updateBadge();
+          pending.forEach(function (r) {
+            r.resolve({ action: 'send', viaFetch: false, method: r.method, url: r.url,
+                        headers: r.headers, bodyText: r.bodyText, bodyChanged: false, asIs: true });
+          });
+          render();
+        };
+        bodyEl.appendChild(allBtn);
+      }
+      setTimeout(function () { urlIn.focus(); urlIn.select(); }, 30);
+    }
+    renderResultAndHistory();
+  }
+
+  var lastResult = null;
+  function renderResultAndHistory() {
+    if (lastResult) {
+      var box = el('div', 'result');
+      box.textContent = lastResult;
+      bodyEl.appendChild(box);
+    }
+    if (state.history.length) {
+      var hist = el('div', 'hist');
+      hist.appendChild(el('h4', null, L.history));
+      state.history.slice(-12).reverse().forEach(function (h) {
+        var b = el('button', 'hitem');
+        b.type = 'button';
+        var st = el('span', 'st ' + (h.status >= 200 && h.status < 400 ? 'ok' : 'ng'),
+                    h.status == null ? 'DROP' : String(h.status));
+        b.appendChild(st);
+        b.appendChild(document.createTextNode(' ' + (h.recordOnly ? L.rec + ' ' : '') + h.method + ' ' + h.url));
+        b.onclick = function () {
+          lastResult = h.method + ' ' + h.url + '\n' +
+            (h.status == null ? L.dropped : 'HTTP ' + h.status) +
+            (h.respText ? '\n\n' + h.respText : '');
+          render();
+        };
+        hist.appendChild(b);
+      });
+      bodyEl.appendChild(hist);
+    }
+  }
+  function record(h) {
+    state.history.push(h);
+    if (state.history.length > 50) state.history.splice(0, state.history.length - 50);
+    if (h.status != null && !h.recordOnly) {
+      lastResult = h.method + ' ' + h.url + '\nHTTP ' + h.status +
+        (h.respText ? '\n\n' + h.respText.slice(0, 4000) : '');
+    }
+    if (!state.current) render(); // never rebuild the editor under the user's hands
+  }
+
+  /* ---------- header controls ---------- */
+  var onBtn = root.getElementById('onBtn');
+  onBtn.onclick = function () {
+    state.on = !state.on;
+    onBtn.setAttribute('aria-pressed', String(state.on));
+    onBtn.textContent = state.on ? L.on : L.off;
+  };
+  root.getElementById('scopeSel').onchange = function (e) {
+    state.sameOnly = e.target.value === 'same';
+  };
+  var collapseBtn = root.getElementById('collapseBtn');
+  collapseBtn.onclick = function () {
+    state.collapsed = !state.collapsed;
+    collapseBtn.textContent = state.collapsed ? '+' : '−';
+    collapseBtn.setAttribute('aria-label', state.collapsed ? L.expand : L.collapse);
+    render();
+  };
+  root.getElementById('closeBtn').onclick = uninstall;
+
+  function uninstall() {
+    clearTimer();
+    window.fetch = origFetch;
+    xhrProto.open = origOpen;
+    xhrProto.setRequestHeader = origSetHeader;
+    xhrProto.send = origSend;
+    xhrProto.abort = origAbort;
+    formProto.submit = origFormSubmit;
+    document.removeEventListener('submit', onSubmit, true);
+    // release anything still queued, untouched
+    var pending = state.queue.splice(0);
+    if (state.current) { pending.unshift(state.current); state.current = null; }
+    pending.forEach(function (r) {
+      r.resolve({ action: 'send', viaFetch: false, method: r.method, url: r.url,
+                  headers: r.headers, bodyText: r.bodyText, bodyChanged: false, asIs: true });
+    });
+    host.remove();
+    delete window.__interceptlet;
+  }
+
+  function inScope(url) {
+    if (!state.on) return false;
+    if (!state.sameOnly) return true;
+    try { return new URL(url, location.href).origin === location.origin; }
+    catch (e) { return true; }
+  }
+  function absUrl(url) {
+    try { return new URL(url, location.href).href; } catch (e) { return String(url); }
+  }
+  var EXCLUDE_HOSTS = ['google-analytics.', 'analytics.google.', 'googletagmanager.',
+    'cloudflareinsights.', 'doubleclick.', 'connect.facebook.', 'hotjar.', 'segment.io',
+    'segment.com', 'mixpanel.', 'amplitude.', 'sentry.io', 'fullstory.', 'clarity.ms',
+    'bat.bing.', 'scorecardresearch.', 'quantserve.', 'newrelic.', 'nr-data.net',
+    'datadoghq.', 'bugsnag.', 'rollbar.', 'loggly.'];
+  function isExcluded(url) {
+    var host = '';
+    try { host = new URL(url, location.href).hostname.toLowerCase(); } catch (e) { return false; }
+    return EXCLUDE_HOSTS.some(function (h) { return host.indexOf(h) >= 0; });
+  }
+  function matchesPattern(url) {
+    var pat = (state.pattern || '').trim();
+    if (!pat) return false;
+    if (pat.length > 2 && pat.charAt(0) === '/' && pat.lastIndexOf('/') > 0) {
+      try { return new RegExp(pat.slice(1, pat.lastIndexOf('/')), pat.slice(pat.lastIndexOf('/') + 1)).test(url); }
+      catch (e) { /* fall through to substring */ }
+    }
+    if (pat.indexOf('*') >= 0) {
+      var re = new RegExp('^' + pat.split('*').map(function (part) {
+        return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('.*') + '$', 'i');
+      return re.test(url);
+    }
+    return url.toLowerCase().indexOf(pat.toLowerCase()) >= 0;
+  }
+  // fetch/XHR stop only on pattern match; forms always stop. Analytics never stops.
+  function shouldStop(kind, url) {
+    if (!inScope(url) || isExcluded(url)) return false;
+    return kind === 'form' || matchesPattern(url);
+  }
+  function recordable(url) { return inScope(url) && !isExcluded(url); }
+
+  /* ---------- fetch hook ---------- */
+  function passFetch(input, init, method, url, recordIt) {
+    var p = origFetch.call(window, input, init);
+    if (!recordIt) return p;
+    return p.then(function (res) {
+      record({ method: method, url: absUrl(url), status: res.status, respText: '', recordOnly: true });
+      return res;
+    }, function (err) {
+      record({ method: method, url: absUrl(url), status: 0, respText: '', recordOnly: true });
+      throw err;
+    });
+  }
+  window.fetch = function (input, init) {
+    init = init || {};
+    var url, method, headers = [], body = init.body, bodyText = null, bodyEditable = true;
+    if (typeof input === 'string' || input instanceof URL) {
+      url = String(input);
+      method = (init.method || 'GET').toUpperCase();
+      if (init.headers) new Headers(init.headers).forEach(function (v, k) { headers.push([k, v]); });
+    } else { // Request
+      url = input.url;
+      method = (init.method || input.method || 'GET').toUpperCase();
+      var hs = init.headers ? new Headers(init.headers) : input.headers;
+      hs.forEach(function (v, k) { headers.push([k, v]); });
+      if (!shouldStop('fetch', absUrl(url)) || busy())
+        return passFetch(input, init, method, url, recordable(absUrl(url)));
+      if (body == null && method !== 'GET' && method !== 'HEAD') {
+        return input.clone().text().then(function (t) {
+          return runFetch(url, method, headers, t, true, input, init);
+        }).catch(function () {
+          return runFetch(url, method, headers, null, false, input, init);
+        });
+      }
+    }
+    if (!shouldStop('fetch', absUrl(url)) || busy())
+      return passFetch(input, init, method, url, recordable(absUrl(url)));
+    if (typeof body === 'string') bodyText = body;
+    else if (body instanceof URLSearchParams) bodyText = body.toString();
+    else if (body instanceof FormData) {
+      var parts = [], hasFile = false;
+      body.forEach(function (v, k) {
+        if (typeof v === 'string') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+        else hasFile = true;
+      });
+      bodyText = parts.join('&');
+      bodyEditable = !hasFile;
+    } else if (body != null) { bodyText = null; bodyEditable = false; }
+    return runFetch(url, method, headers, bodyText, bodyEditable, input, init, body);
+  };
+
+  function runFetch(url, method, headers, bodyText, bodyEditable, input, init, origBody) {
+    url = absUrl(url);
+    if (!shouldStop('fetch', url) || busy())
+      return passFetch(input, init, method, url, recordable(url));
+    var req = { kind: 'fetch', method: method, url: url, headers: headers,
+                bodyText: bodyText, bodyEditable: bodyEditable };
+    return enqueue(req).then(function (d) {
+      if (d.action === 'drop') {
+        record({ method: method, url: url, status: null, respText: '' });
+        throw new DOMException('Interceptlet: request dropped', 'AbortError');
+      }
+      var newInit = {};
+      for (var k in init) newInit[k] = init[k];
+      newInit.method = d.method;
+      var h = {};
+      d.headers.forEach(function (pair) { h[pair[0]] = pair[1]; });
+      newInit.headers = h;
+      if (d.method === 'GET' || d.method === 'HEAD') delete newInit.body;
+      else if (d.bodyChanged || typeof origBody === 'string' || origBody instanceof URLSearchParams || origBody == null)
+        newInit.body = d.bodyText === '' ? null : d.bodyText;
+      else newInit.body = origBody;
+      var target = (typeof input === 'string' || input instanceof URL || d.url !== url || d.asIs !== true && d.url !== absUrl(input.url || ''))
+        ? d.url : input;
+      return origFetch.call(window, target, newInit).then(function (res) {
+        res.clone().text().then(function (t) {
+          record({ method: d.method, url: d.url, status: res.status, respText: t.slice(0, 20000) });
+        }).catch(function () {
+          record({ method: d.method, url: d.url, status: res.status, respText: '' });
+        });
+        return res;
+      }, function (err) {
+        record({ method: d.method, url: d.url, status: 0, respText: String(err && err.message || err) });
+        throw err;
+      });
+    });
+  }
+
+  /* ---------- XHR hook ---------- */
+  xhrProto.open = function (method, url, async, user, password) {
+    this.__il = { method: String(method || 'GET').toUpperCase(), url: absUrl(url),
+                  async: async !== false, user: user, password: password, headers: [] };
+    return origOpen.call(this, method, url, async, user, password);
+  };
+  xhrProto.setRequestHeader = function (name, value) {
+    if (this.__il) { this.__il.headers.push([String(name), String(value)]); return; }
+    return origSetHeader.call(this, name, value);
+  };
+  xhrProto.send = function (body) {
+    var xhr = this, info = xhr.__il;
+    if (!info || !shouldStop('xhr', info.url) || busy()) {
+      if (info) {
+        info.headers.forEach(function (h) { origSetHeader.call(xhr, h[0], h[1]); });
+        if (recordable(info.url)) {
+          xhr.addEventListener('loadend', function () {
+            record({ method: info.method, url: info.url, status: xhr.status, respText: '', recordOnly: true });
+          });
+        }
+      }
+      return origSend.call(xhr, body);
+    }
+    var bodyText = null, bodyEditable = true;
+    if (typeof body === 'string') bodyText = body;
+    else if (body instanceof URLSearchParams) bodyText = body.toString();
+    else if (body instanceof FormData) {
+      var parts = [], hasFile = false;
+      body.forEach(function (v, k) {
+        if (typeof v === 'string') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+        else hasFile = true;
+      });
+      bodyText = parts.join('&');
+      bodyEditable = !hasFile;
+    } else if (body != null) bodyEditable = false;
+    var req = { kind: 'xhr', method: info.method, url: info.url, headers: info.headers.slice(),
+                bodyText: bodyText, bodyEditable: bodyEditable };
+    info.pending = req;
+    enqueue(req).then(function (d) {
+      info.pending = null;
+      if (d.action === 'drop') {
+        record({ method: info.method, url: info.url, status: null, respText: '' });
+        try {
+          Object.defineProperty(xhr, 'readyState', { value: 4, configurable: true });
+          Object.defineProperty(xhr, 'status', { value: 0, configurable: true });
+        } catch (e) {}
+        xhr.dispatchEvent(new Event('readystatechange'));
+        xhr.dispatchEvent(new Event('abort'));
+        xhr.dispatchEvent(new Event('loadend'));
+        return;
+      }
+      if (d.url !== info.url || d.method !== info.method)
+        origOpen.call(xhr, d.method, d.url, info.async, info.user, info.password);
+      d.headers.forEach(function (h) {
+        try { origSetHeader.call(xhr, h[0], h[1]); } catch (e) {}
+      });
+      xhr.addEventListener('loadend', function () {
+        var t = '';
+        try { if (!xhr.responseType || xhr.responseType === 'text') t = xhr.responseText || ''; } catch (e) {}
+        record({ method: d.method, url: d.url, status: xhr.status, respText: String(t).slice(0, 20000) });
+      });
+      var sendBody = (d.method === 'GET' || d.method === 'HEAD') ? null
+        : (d.bodyChanged || typeof body === 'string' || body instanceof URLSearchParams || body == null)
+          ? (d.bodyText === '' ? null : d.bodyText) : body;
+      origSend.call(xhr, sendBody);
+    });
+  };
+  xhrProto.abort = function () {
+    if (this.__il && this.__il.pending) {
+      var req = this.__il.pending;
+      this.__il.pending = null;
+      var i = state.queue.indexOf(req);
+      if (i >= 0) state.queue.splice(i, 1);
+      if (state.current === req) state.current = null;
+      updateBadge(); render();
+      req.resolve({ action: 'drop' });
+      return;
+    }
+    return origAbort.call(this);
+  };
+
+  /* ---------- form hook ---------- */
+  function collectFields(form, submitter) {
+    var fields = [];
+    Array.prototype.forEach.call(form.elements, function (c) {
+      if (!c.name || c.disabled) return;
+      var tag = c.tagName.toLowerCase(), type = (c.type || '').toLowerCase();
+      if (tag === 'button' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image') {
+        if (c === submitter) fields.push({ name: c.name, value: c.value || '', control: c, submitter: true });
+        return;
+      }
+      if ((type === 'checkbox' || type === 'radio') && !c.checked) return;
+      if (type === 'file') { fields.push({ name: c.name, value: '', control: c, file: true }); return; }
+      fields.push({ name: c.name, value: c.value != null ? String(c.value) : '', control: c });
+    });
+    return fields;
+  }
+  function interceptForm(form, submitter) {
+    var action = form.getAttribute('action') || location.href;
+    var url = absUrl(action);
+    var method = (form.getAttribute('method') || 'get').toUpperCase();
+    var req = { kind: 'form', method: method, url: url, headers: [],
+                bodyText: null, bodyEditable: false,
+                fields: collectFields(form, submitter), form: form };
+    enqueue(req).then(function (d) {
+      if (d.action === 'drop') {
+        record({ method: method, url: url, status: null, respText: '' });
+        return;
+      }
+      var live = req.fields.filter(function (f) { return !f.removed && f.name; });
+      if (d.viaFetch) {
+        var fetchUrl = d.url, fetchInit = { method: d.method, credentials: 'same-origin' };
+        if (d.method === 'GET' || d.method === 'HEAD') {
+          var qs = live.map(function (f) {
+            return encodeURIComponent(f.name) + '=' + encodeURIComponent(f.value);
+          }).join('&');
+          fetchUrl = d.url.split('#')[0] + (d.url.indexOf('?') >= 0 ? '&' : '?') + qs;
+          fetchInit.method = 'GET';
+        } else {
+          var fd = new FormData();
+          live.forEach(function (f) {
+            if (f.file && f.control && f.control.files) {
+              Array.prototype.forEach.call(f.control.files, function (file) { fd.append(f.name, file); });
+            } else fd.append(f.name, f.value);
+          });
+          fetchInit.body = fd;
+        }
+        origFetch.call(window, fetchUrl, fetchInit).then(function (res) {
+          return res.text().then(function (t) {
+            record({ method: d.method, url: fetchUrl, status: res.status, respText: t.slice(0, 20000) });
+          });
+        }).catch(function (err) {
+          record({ method: d.method, url: fetchUrl, status: 0, respText: String(err && err.message || err) });
+        });
+        return;
+      }
+      // native submit with edits applied
+      form.setAttribute('action', d.url);
+      form.setAttribute('method', d.method.toLowerCase());
+      Array.prototype.forEach.call(form.querySelectorAll('[data-il-added]'), function (n) { n.remove(); });
+      req.fields.forEach(function (f) {
+        if (f.removed) { if (f.control) f.control.disabled = true; return; }
+        if (!f.name) return;
+        if (f.control && !f.file && !f.submitter) {
+          f.control.name = f.name;
+          try { f.control.value = f.value; } catch (e) {}
+        } else if (!f.control) {
+          var hidden = document.createElement('input');
+          hidden.type = 'hidden'; hidden.name = f.name; hidden.value = f.value;
+          hidden.setAttribute('data-il-added', '1');
+          form.appendChild(hidden);
+        }
+      });
+      form.__ilBypass = true;
+      origFormSubmit.call(form);
+    });
+  }
+  function onSubmit(e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM' || form.__ilBypass) return;
+    var url = absUrl(form.getAttribute('action') || location.href);
+    if (!shouldStop('form', url) || busy()) return; // busy: let it through untouched
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    interceptForm(form, e.submitter || null);
+  }
+  document.addEventListener('submit', onSubmit, true);
+  formProto.submit = function () {
+    if (this.__ilBypass) return origFormSubmit.call(this);
+    var url = absUrl(this.getAttribute('action') || location.href);
+    if (!shouldStop('form', url) || busy()) return origFormSubmit.call(this);
+    interceptForm(this, null);
+  };
+
+  window.__interceptlet = {
+    show: function () { state.collapsed = false; render(); host.scrollIntoView({ block: 'nearest' }); },
+    uninstall: uninstall
+  };
+  render();
+}
+(function(){
+  var code = 'javascript:void(' + encodeURIComponent('(' + interceptletMain.toString() + ')()') + ')';
+  var link = document.getElementById('bmLink');
+  link.href = code;
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var msg = document.getElementById('copyMsg');
+    function done(){ msg.textContent = document.documentElement.lang === 'ja' ? 'コピーしました' : 'Copied'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = code; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = code; }
+      ta.remove();
+    }
+  });
+  // i18n
+  var jaBtn = document.getElementById('langJa'), enBtn = document.getElementById('langEn');
+  function setLang(lang){
+    document.documentElement.lang = lang;
+    jaBtn.setAttribute('aria-pressed', String(lang === 'ja'));
+    enBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    document.querySelectorAll('[data-ja]').forEach(function(e){
+      e.textContent = lang === 'ja' ? e.getAttribute('data-ja') : e.getAttribute('data-en');
+    });
+    document.title = lang === 'ja'
+      ? 'Interceptlet — ブラウザだけでリクエストを止めて書き換える'
+      : 'Interceptlet — Stop any request. Rewrite it. Send it.';
+  }
+  jaBtn.addEventListener('click', function(){ setLang('ja'); });
+  enBtn.addEventListener('click', function(){ setLang('en'); });
+  setLang((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+  // received banner (form demo navigation)
+  var params = new URLSearchParams(location.search);
+  if (params.has('name') || params.has('message')) {
+    var box = document.getElementById('received');
+    var parts = [];
+    params.forEach(function(v, k){ parts.push(k + '=' + v); });
+    box.textContent = (document.documentElement.lang === 'ja' ? 'フォーム送信を受け取りました: ' : 'Form submission received: ') + parts.join('  ');
+    box.style.display = 'block';
+  }
+  // demo fetch / xhr
+  var out = document.getElementById('demoOut');
+  document.getElementById('demoFetch').addEventListener('click', function(){
+    out.textContent = 'fetch POST https://jsonplaceholder.typicode.com/posts …';
+    fetch('https://jsonplaceholder.typicode.com/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'hello', body: 'from Interceptlet demo', userId: 1 })
+    }).then(function(r){ return r.text().then(function(t){ out.textContent = 'HTTP ' + r.status + '\n' + t; }); })
+      .catch(function(e){ out.textContent = 'Error: ' + e.message; });
+  });
+  document.getElementById('demoXhr').addEventListener('click', function(){
+    out.textContent = 'XHR POST https://jsonplaceholder.typicode.com/posts …';
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://jsonplaceholder.typicode.com/posts');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = function(){ out.textContent = 'HTTP ' + xhr.status + '\n' + xhr.responseText; };
+    xhr.onerror = function(){ out.textContent = 'XHR error'; };
+    xhr.send(JSON.stringify({ title: 'hello', body: 'from Interceptlet demo', userId: 1 }));
+  });
+})();
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body></html>
