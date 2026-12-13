@@ -9,7 +9,7 @@ A bookmarklet request interceptor. On any page, hook `fetch` / `XMLHttpRequest` 
 - Form fields (including hidden ones) can be edited, added, and removed
 - Send forms with navigation, or via fetch without leaving the page
 - Busy-site safe: fetch / XHR are record-only by default and stop only on URL-pattern match; form submits always stop
-- Analytics traffic (Google Analytics, Cloudflare Insights, …) is auto-excluded
+- Exclude patterns (substring, `*wildcard*`, or `/regex/`, one per line) default to analytics traffic (Google Analytics, Cloudflare Insights, …) and are editable in the panel; edits are saved per-origin in the target site's `localStorage`, and excluded requests are neither stopped nor recorded
 - Only one request is held at a time — everything else passes through; an edit timeout (60s default) sends as-is
 - History with status + response body, same-origin-only scope toggle, pause/resume, clean uninstall
 

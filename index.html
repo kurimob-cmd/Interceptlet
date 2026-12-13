@@ -108,7 +108,7 @@ footer a{color:var(--cyan)}
  </div>
  <ol class="steps">
   <li data-ja="調べたいページを開き、ブックマークバーの Interceptlet をクリック。右下にパネルが出ます。" data-en="Open the page you want to inspect and click Interceptlet in your bookmarks bar. A panel appears at the bottom right."></li>
-  <li data-ja="普通に操作して送信。フォーム送信はサーバーへ行く前に止まります。fetch / XHR は記録のみで、パネルのURLパターンに一致したものだけ止まります（アナリティクス系は自動除外、同時に止めるのは1件まで）。" data-en="Use the page normally and submit. Form submits stop before reaching the server. fetch / XHR are record-only and stop only when they match the URL pattern in the panel (analytics traffic is auto-excluded; only one request is held at a time)."></li>
+  <li data-ja="普通に操作して送信。フォーム送信はサーバーへ行く前に止まります。fetch / XHR は記録のみで、パネルのURLパターンに一致したものだけ止まります（除外パターンは初期値がアナリティクス系で、1行ずつ編集・追記でき、このサイトの localStorage に保存されます。同時に止めるのは1件まで）。" data-en="Use the page normally and submit. Form submits stop before reaching the server. fetch / XHR are record-only and stop only when they match the URL pattern in the panel (exclude patterns default to analytics traffic, are editable line by line, and are saved in this site's localStorage; only one request is held at a time)."></li>
   <li data-ja="パネルで URL・メソッド・ヘッダ・ボディ（フォームはフィールド一覧）を書き換えます。" data-en="In the panel, rewrite the URL, method, headers and body (form fields are listed one by one)."></li>
   <li data-ja="「送信」で編集後の内容が送られます。fetch / XHR は結果（ステータスとレスポンス）がパネルに表示され、フォームはそのままページ遷移します。「破棄」なら送られません。" data-en="Hit Send and the edited request goes out. fetch / XHR results (status + response) show in the panel; forms navigate as usual. Drop discards it."></li>
  </ol>
@@ -140,7 +140,7 @@ footer a{color:var(--cyan)}
   <div class="feat"><h3>fetch</h3><p data-ja="既定は記録のみ。URLパターンに一致したものだけ止めて、URL・メソッド・ヘッダ・ボディを編集できます。" data-en="Record-only by default. Only pattern matches stop, for editing URL, method, headers and body."></p></div>
   <div class="feat"><h3>XMLHttpRequest</h3><p data-ja="open / setRequestHeader / send を横取り。既定は記録のみ、URLパターン一致で止めて書き換え可能。" data-en="Hooks open / setRequestHeader / send. Record-only by default; pattern matches pause for rewriting."></p></div>
   <div class="feat"><h3 data-ja="フォーム送信" data-en="Form submit">フォーム送信</h3><p data-ja="submit イベントと form.submit() の両方。hidden フィールドも見えて、追加・削除・値変更が可能。遷移あり／fetch送信（遷移なし）を選べます。" data-en="Both submit events and form.submit(). Hidden fields are visible; add, remove, change values. Send with navigation, or via fetch without leaving the page."></p></div>
-  <div class="feat"><h3 data-ja="通信量の多いサイトでも" data-en="Busy-site safe">通信量の多いサイトでも</h3><p data-ja="同時に止めるのは1件までで、他は素通り。アナリティクス系は自動除外。編集タイムアウト（既定60秒）でそのまま送信します。記録と結果は履歴に残ります。" data-en="Only one request is held at a time; the rest pass through. Analytics is auto-excluded. An edit timeout (60s default) sends as-is. Records and results stay in history."></p></div>
+  <div class="feat"><h3 data-ja="通信量の多いサイトでも" data-en="Busy-site safe">通信量の多いサイトでも</h3><p data-ja="同時に止めるのは1件までで、他は素通り。除外パターン（部分一致・ワイルドカード・正規表現、複数行）は初期値がアナリティクス系で、編集・追記した内容は対象サイトの localStorage に保存されます。除外に一致した通信は停止も記録もされません。編集タイムアウト（既定60秒）でそのまま送信します。記録と結果は履歴に残ります。" data-en="Only one request is held at a time; the rest pass through. Exclude patterns (substring, wildcard, or regex, one per line) default to analytics traffic; your edits are saved in the target site's localStorage, and excluded requests are neither stopped nor recorded. An edit timeout (60s default) sends as-is. Records and results stay in history."></p></div>
  </div>
 </section>
 
@@ -182,7 +182,11 @@ function interceptletMain() {
     close: '終了（フック解除）', collapse: '最小化', expand: '開く',
     formNote: '送信するとページ遷移します。fetch送信なら遷移せず結果を表示します。',
     pattern: '停止するURLパターン（fetch / XHR 用）', patternPh: '例: /api/checkout  *order*  /regex/',
-    patternNote: 'フォーム送信は常に停止。fetch / XHR はパターン一致時のみ停止し、それ以外は記録のみ。アナリティクス系は自動除外。同時に止めるのは1件までで、他は素通りします。',
+    patternNote: 'フォーム送信は常に停止。fetch / XHR はパターン一致時のみ停止し、それ以外は記録のみ。同時に止めるのは1件までで、他は素通りします。',
+    exclude: '除外パターン（1行に1つ。停止も記録もしない）',
+    excludePh: '部分一致 / *ワイルドカード* / /正規表現/',
+    excludeNote: '初期値はアナリティクス系。行を消せばその除外も解除されます。# で始まる行はコメント。設定はこのサイト（オリジン）の localStorage に保存されます。',
+    excludeReset: '除外を初期値に戻す',
     timeout: '編集タイムアウト（そのまま送信）', timeoutOff: 'なし', autoSend: 'あと {s} 秒でそのまま送信します（入力で延長）', rec: '記録'
   } : {
     title: 'Interceptlet', waiting: 'Waiting for a form submit… fetch / XHR are record-only (stopped only on URL pattern match)',
@@ -195,7 +199,11 @@ function interceptletMain() {
     close: 'Close (remove hooks)', collapse: 'Minimize', expand: 'Open',
     formNote: 'Send navigates the page. Fetch-send shows the result without navigating.',
     pattern: 'Stop URL pattern (for fetch / XHR)', patternPh: 'e.g. /api/checkout  *order*  /regex/',
-    patternNote: 'Form submits always stop. fetch / XHR stop only on pattern match, otherwise record-only. Analytics traffic is auto-excluded. Only one request is held at a time; others pass through.',
+    patternNote: 'Form submits always stop. fetch / XHR stop only on pattern match, otherwise record-only. Only one request is held at a time; others pass through.',
+    exclude: 'Exclude patterns (one per line; never stopped or recorded)',
+    excludePh: 'substring / *wildcard* / /regex/',
+    excludeNote: 'Defaults cover analytics traffic. Delete a line to stop excluding it. Lines starting with # are comments. Saved in this site\'s (origin\'s) localStorage.',
+    excludeReset: 'Reset exclusions to defaults',
     timeout: 'Edit timeout (send as-is)', timeoutOff: 'Off', autoSend: 'Sending as-is in {s}s (typing extends)', rec: 'REC'
   };
 
@@ -206,8 +214,24 @@ function interceptletMain() {
   var formProto = HTMLFormElement.prototype;
   var origFormSubmit = formProto.submit;
 
+  var DEFAULT_EXCLUDE = ['google-analytics.', 'analytics.google.', 'googletagmanager.',
+    'cloudflareinsights.', 'doubleclick.', 'connect.facebook.', 'hotjar.', 'segment.io',
+    'segment.com', 'mixpanel.', 'amplitude.', 'sentry.io', 'fullstory.', 'clarity.ms',
+    'bat.bing.', 'scorecardresearch.', 'quantserve.', 'newrelic.', 'nr-data.net',
+    'datadoghq.', 'bugsnag.', 'rollbar.', 'loggly.'].join('\n');
+  var EXCLUDE_KEY = 'interceptlet.exclude.v1';
+  function loadExclude() {
+    try {
+      var saved = window.localStorage.getItem(EXCLUDE_KEY);
+      return saved === null ? DEFAULT_EXCLUDE : saved;
+    } catch (e) { return DEFAULT_EXCLUDE; }
+  }
+  function saveExclude() {
+    try { window.localStorage.setItem(EXCLUDE_KEY, state.exclude); } catch (e) {}
+  }
+
   var state = { on: true, sameOnly: false, queue: [], current: null, history: [], collapsed: false,
-                pattern: '', timeoutSec: 60, timer: null, tick: null, deadline: 0 };
+                pattern: '', exclude: loadExclude(), timeoutSec: 60, timer: null, tick: null, deadline: 0 };
 
   /* ---------- panel UI (Shadow DOM) ---------- */
   var host = document.createElement('div');
@@ -218,7 +242,7 @@ function interceptletMain() {
     '<style>' +
     ':host{all:initial}' +
     '*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif}' +
-    '.panel{background:#11161d;color:#e6edf3;border:1px solid #3a4552;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.65);overflow:hidden;font-size:14px;line-height:1.5}' +
+    '.panel{background:#11161d;color:#e6edf3;border:1px solid #3a4552;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.65);overflow:hidden;font-size:14px;line-height:1.5;max-height:94dvh;display:flex;flex-direction:column}' +
     '.head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1a2230;border-bottom:1px solid #30363d;flex-wrap:wrap}' +
     '.title{font-weight:900;font-size:15px;color:#f0b429;letter-spacing:.5px}' +
     '.badge{background:#7a2d12;color:#ffd8a8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}' +
@@ -226,8 +250,10 @@ function interceptletMain() {
     'button{cursor:pointer;border-radius:9px;border:1px solid #3a4552;background:#232d3b;color:#e6edf3;font-weight:700;font-size:13.5px;min-height:44px;padding:8px 13px}' +
     'button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #79c0ff;outline-offset:1px}' +
     '.tog[aria-pressed="true"]{background:#f0b429;color:#241a00;border-color:#f0b429}' +
-    '.body{max-height:calc(88dvh - 64px);overflow:auto;padding:12px}' +
-    '.settings{padding:10px 12px;border-bottom:1px solid #30363d;background:#0f141c}' +
+    '.body{overflow:auto;padding:12px;min-height:0}' +
+    '.settings{padding:10px 12px;border-bottom:1px solid #30363d;background:#0f141c;overflow:auto;max-height:52dvh}' +
+    '.settings textarea.exclude{min-height:76px;font-size:13.5px}' +
+    '.settings .reset{margin-top:8px}' +
     '.settings label{margin:0 0 4px}' +
     '.setrow{display:flex;align-items:center;gap:8px;margin-top:8px}.setrow label{margin:0;flex:1}' +
     '.kind{display:inline-block;font-family:ui-monospace,monospace;font-weight:800;font-size:12px;background:#123524;color:#7ee787;border:1px solid #2a5c3e;border-radius:6px;padding:2px 8px;text-transform:uppercase}' +
@@ -262,6 +288,10 @@ function interceptletMain() {
       '<div class="settings" id="settingsEl">' +
         '<label for="patternIn">' + L.pattern + '</label>' +
         '<input type="text" id="patternIn" placeholder="' + L.patternPh + '" autocomplete="off" spellcheck="false">' +
+        '<label for="excludeIn">' + L.exclude + '</label>' +
+        '<textarea class="exclude" id="excludeIn" rows="4" placeholder="' + L.excludePh + '" autocomplete="off" spellcheck="false" aria-describedby="excludeNote"></textarea>' +
+        '<div class="note" id="excludeNote">' + L.excludeNote + '</div>' +
+        '<button type="button" class="reset" id="excludeReset">' + L.excludeReset + '</button>' +
         '<div class="setrow"><label for="timeoutSel">' + L.timeout + '</label>' +
         '<select id="timeoutSel"><option value="0">' + L.timeoutOff + '</option><option value="5">5s</option><option value="15">15s</option><option value="30">30s</option><option value="60" selected>60s</option><option value="120">120s</option></select></div>' +
         '<div class="note">' + L.patternNote + '</div>' +
@@ -273,6 +303,14 @@ function interceptletMain() {
   var settingsEl = root.getElementById('settingsEl');
   var patternIn = root.getElementById('patternIn');
   patternIn.oninput = function () { state.pattern = patternIn.value; };
+  var excludeIn = root.getElementById('excludeIn');
+  excludeIn.value = state.exclude;
+  excludeIn.oninput = function () { state.exclude = excludeIn.value; saveExclude(); };
+  root.getElementById('excludeReset').onclick = function () {
+    state.exclude = DEFAULT_EXCLUDE;
+    excludeIn.value = DEFAULT_EXCLUDE;
+    saveExclude();
+  };
   root.getElementById('timeoutSel').onchange = function (e) {
     state.timeoutSec = parseInt(e.target.value, 10) || 0;
     if (state.current) { startTimer(); render(); }
@@ -561,22 +599,12 @@ function interceptletMain() {
   function absUrl(url) {
     try { return new URL(url, location.href).href; } catch (e) { return String(url); }
   }
-  var EXCLUDE_HOSTS = ['google-analytics.', 'analytics.google.', 'googletagmanager.',
-    'cloudflareinsights.', 'doubleclick.', 'connect.facebook.', 'hotjar.', 'segment.io',
-    'segment.com', 'mixpanel.', 'amplitude.', 'sentry.io', 'fullstory.', 'clarity.ms',
-    'bat.bing.', 'scorecardresearch.', 'quantserve.', 'newrelic.', 'nr-data.net',
-    'datadoghq.', 'bugsnag.', 'rollbar.', 'loggly.'];
-  function isExcluded(url) {
-    var host = '';
-    try { host = new URL(url, location.href).hostname.toLowerCase(); } catch (e) { return false; }
-    return EXCLUDE_HOSTS.some(function (h) { return host.indexOf(h) >= 0; });
-  }
-  function matchesPattern(url) {
-    var pat = (state.pattern || '').trim();
-    if (!pat) return false;
+  function matchOnePattern(url, pat) {
+    pat = (pat || '').trim();
+    if (!pat || pat.charAt(0) === '#') return false;
     if (pat.length > 2 && pat.charAt(0) === '/' && pat.lastIndexOf('/') > 0) {
       try { return new RegExp(pat.slice(1, pat.lastIndexOf('/')), pat.slice(pat.lastIndexOf('/') + 1)).test(url); }
-      catch (e) { /* fall through to substring */ }
+      catch (e) { /* invalid regex: fall through to substring */ }
     }
     if (pat.indexOf('*') >= 0) {
       var re = new RegExp('^' + pat.split('*').map(function (part) {
@@ -586,7 +614,13 @@ function interceptletMain() {
     }
     return url.toLowerCase().indexOf(pat.toLowerCase()) >= 0;
   }
-  // fetch/XHR stop only on pattern match; forms always stop. Analytics never stops.
+  function isExcluded(url) {
+    return (state.exclude || '').split('\n').some(function (line) {
+      return matchOnePattern(url, line);
+    });
+  }
+  function matchesPattern(url) { return matchOnePattern(url, state.pattern); }
+  // fetch/XHR stop only on pattern match; forms always stop. Excluded URLs never stop or record.
   function shouldStop(kind, url) {
     if (!inScope(url) || isExcluded(url)) return false;
     return kind === 'form' || matchesPattern(url);

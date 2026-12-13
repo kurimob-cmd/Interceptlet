@@ -13,7 +13,11 @@ function interceptletMain() {
     close: '終了（フック解除）', collapse: '最小化', expand: '開く',
     formNote: '送信するとページ遷移します。fetch送信なら遷移せず結果を表示します。',
     pattern: '停止するURLパターン（fetch / XHR 用）', patternPh: '例: /api/checkout  *order*  /regex/',
-    patternNote: 'フォーム送信は常に停止。fetch / XHR はパターン一致時のみ停止し、それ以外は記録のみ。アナリティクス系は自動除外。同時に止めるのは1件までで、他は素通りします。',
+    patternNote: 'フォーム送信は常に停止。fetch / XHR はパターン一致時のみ停止し、それ以外は記録のみ。同時に止めるのは1件までで、他は素通りします。',
+    exclude: '除外パターン（1行に1つ。停止も記録もしない）',
+    excludePh: '部分一致 / *ワイルドカード* / /正規表現/',
+    excludeNote: '初期値はアナリティクス系。行を消せばその除外も解除されます。# で始まる行はコメント。設定はこのサイト（オリジン）の localStorage に保存されます。',
+    excludeReset: '除外を初期値に戻す',
     timeout: '編集タイムアウト（そのまま送信）', timeoutOff: 'なし', autoSend: 'あと {s} 秒でそのまま送信します（入力で延長）', rec: '記録'
   } : {
     title: 'Interceptlet', waiting: 'Waiting for a form submit… fetch / XHR are record-only (stopped only on URL pattern match)',
@@ -26,7 +30,11 @@ function interceptletMain() {
     close: 'Close (remove hooks)', collapse: 'Minimize', expand: 'Open',
     formNote: 'Send navigates the page. Fetch-send shows the result without navigating.',
     pattern: 'Stop URL pattern (for fetch / XHR)', patternPh: 'e.g. /api/checkout  *order*  /regex/',
-    patternNote: 'Form submits always stop. fetch / XHR stop only on pattern match, otherwise record-only. Analytics traffic is auto-excluded. Only one request is held at a time; others pass through.',
+    patternNote: 'Form submits always stop. fetch / XHR stop only on pattern match, otherwise record-only. Only one request is held at a time; others pass through.',
+    exclude: 'Exclude patterns (one per line; never stopped or recorded)',
+    excludePh: 'substring / *wildcard* / /regex/',
+    excludeNote: 'Defaults cover analytics traffic. Delete a line to stop excluding it. Lines starting with # are comments. Saved in this site\'s (origin\'s) localStorage.',
+    excludeReset: 'Reset exclusions to defaults',
     timeout: 'Edit timeout (send as-is)', timeoutOff: 'Off', autoSend: 'Sending as-is in {s}s (typing extends)', rec: 'REC'
   };
 
@@ -37,8 +45,24 @@ function interceptletMain() {
   var formProto = HTMLFormElement.prototype;
   var origFormSubmit = formProto.submit;
 
+  var DEFAULT_EXCLUDE = ['google-analytics.', 'analytics.google.', 'googletagmanager.',
+    'cloudflareinsights.', 'doubleclick.', 'connect.facebook.', 'hotjar.', 'segment.io',
+    'segment.com', 'mixpanel.', 'amplitude.', 'sentry.io', 'fullstory.', 'clarity.ms',
+    'bat.bing.', 'scorecardresearch.', 'quantserve.', 'newrelic.', 'nr-data.net',
+    'datadoghq.', 'bugsnag.', 'rollbar.', 'loggly.'].join('\n');
+  var EXCLUDE_KEY = 'interceptlet.exclude.v1';
+  function loadExclude() {
+    try {
+      var saved = window.localStorage.getItem(EXCLUDE_KEY);
+      return saved === null ? DEFAULT_EXCLUDE : saved;
+    } catch (e) { return DEFAULT_EXCLUDE; }
+  }
+  function saveExclude() {
+    try { window.localStorage.setItem(EXCLUDE_KEY, state.exclude); } catch (e) {}
+  }
+
   var state = { on: true, sameOnly: false, queue: [], current: null, history: [], collapsed: false,
-                pattern: '', timeoutSec: 60, timer: null, tick: null, deadline: 0 };
+                pattern: '', exclude: loadExclude(), timeoutSec: 60, timer: null, tick: null, deadline: 0 };
 
   /* ---------- panel UI (Shadow DOM) ---------- */
   var host = document.createElement('div');
@@ -49,7 +73,7 @@ function interceptletMain() {
     '<style>' +
     ':host{all:initial}' +
     '*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif}' +
-    '.panel{background:#11161d;color:#e6edf3;border:1px solid #3a4552;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.65);overflow:hidden;font-size:14px;line-height:1.5}' +
+    '.panel{background:#11161d;color:#e6edf3;border:1px solid #3a4552;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.65);overflow:hidden;font-size:14px;line-height:1.5;max-height:94dvh;display:flex;flex-direction:column}' +
     '.head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1a2230;border-bottom:1px solid #30363d;flex-wrap:wrap}' +
     '.title{font-weight:900;font-size:15px;color:#f0b429;letter-spacing:.5px}' +
     '.badge{background:#7a2d12;color:#ffd8a8;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}' +
@@ -57,8 +81,10 @@ function interceptletMain() {
     'button{cursor:pointer;border-radius:9px;border:1px solid #3a4552;background:#232d3b;color:#e6edf3;font-weight:700;font-size:13.5px;min-height:44px;padding:8px 13px}' +
     'button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #79c0ff;outline-offset:1px}' +
     '.tog[aria-pressed="true"]{background:#f0b429;color:#241a00;border-color:#f0b429}' +
-    '.body{max-height:calc(88dvh - 64px);overflow:auto;padding:12px}' +
-    '.settings{padding:10px 12px;border-bottom:1px solid #30363d;background:#0f141c}' +
+    '.body{overflow:auto;padding:12px;min-height:0}' +
+    '.settings{padding:10px 12px;border-bottom:1px solid #30363d;background:#0f141c;overflow:auto;max-height:52dvh}' +
+    '.settings textarea.exclude{min-height:76px;font-size:13.5px}' +
+    '.settings .reset{margin-top:8px}' +
     '.settings label{margin:0 0 4px}' +
     '.setrow{display:flex;align-items:center;gap:8px;margin-top:8px}.setrow label{margin:0;flex:1}' +
     '.kind{display:inline-block;font-family:ui-monospace,monospace;font-weight:800;font-size:12px;background:#123524;color:#7ee787;border:1px solid #2a5c3e;border-radius:6px;padding:2px 8px;text-transform:uppercase}' +
@@ -93,6 +119,10 @@ function interceptletMain() {
       '<div class="settings" id="settingsEl">' +
         '<label for="patternIn">' + L.pattern + '</label>' +
         '<input type="text" id="patternIn" placeholder="' + L.patternPh + '" autocomplete="off" spellcheck="false">' +
+        '<label for="excludeIn">' + L.exclude + '</label>' +
+        '<textarea class="exclude" id="excludeIn" rows="4" placeholder="' + L.excludePh + '" autocomplete="off" spellcheck="false" aria-describedby="excludeNote"></textarea>' +
+        '<div class="note" id="excludeNote">' + L.excludeNote + '</div>' +
+        '<button type="button" class="reset" id="excludeReset">' + L.excludeReset + '</button>' +
         '<div class="setrow"><label for="timeoutSel">' + L.timeout + '</label>' +
         '<select id="timeoutSel"><option value="0">' + L.timeoutOff + '</option><option value="5">5s</option><option value="15">15s</option><option value="30">30s</option><option value="60" selected>60s</option><option value="120">120s</option></select></div>' +
         '<div class="note">' + L.patternNote + '</div>' +
@@ -104,6 +134,14 @@ function interceptletMain() {
   var settingsEl = root.getElementById('settingsEl');
   var patternIn = root.getElementById('patternIn');
   patternIn.oninput = function () { state.pattern = patternIn.value; };
+  var excludeIn = root.getElementById('excludeIn');
+  excludeIn.value = state.exclude;
+  excludeIn.oninput = function () { state.exclude = excludeIn.value; saveExclude(); };
+  root.getElementById('excludeReset').onclick = function () {
+    state.exclude = DEFAULT_EXCLUDE;
+    excludeIn.value = DEFAULT_EXCLUDE;
+    saveExclude();
+  };
   root.getElementById('timeoutSel').onchange = function (e) {
     state.timeoutSec = parseInt(e.target.value, 10) || 0;
     if (state.current) { startTimer(); render(); }
@@ -392,22 +430,12 @@ function interceptletMain() {
   function absUrl(url) {
     try { return new URL(url, location.href).href; } catch (e) { return String(url); }
   }
-  var EXCLUDE_HOSTS = ['google-analytics.', 'analytics.google.', 'googletagmanager.',
-    'cloudflareinsights.', 'doubleclick.', 'connect.facebook.', 'hotjar.', 'segment.io',
-    'segment.com', 'mixpanel.', 'amplitude.', 'sentry.io', 'fullstory.', 'clarity.ms',
-    'bat.bing.', 'scorecardresearch.', 'quantserve.', 'newrelic.', 'nr-data.net',
-    'datadoghq.', 'bugsnag.', 'rollbar.', 'loggly.'];
-  function isExcluded(url) {
-    var host = '';
-    try { host = new URL(url, location.href).hostname.toLowerCase(); } catch (e) { return false; }
-    return EXCLUDE_HOSTS.some(function (h) { return host.indexOf(h) >= 0; });
-  }
-  function matchesPattern(url) {
-    var pat = (state.pattern || '').trim();
-    if (!pat) return false;
+  function matchOnePattern(url, pat) {
+    pat = (pat || '').trim();
+    if (!pat || pat.charAt(0) === '#') return false;
     if (pat.length > 2 && pat.charAt(0) === '/' && pat.lastIndexOf('/') > 0) {
       try { return new RegExp(pat.slice(1, pat.lastIndexOf('/')), pat.slice(pat.lastIndexOf('/') + 1)).test(url); }
-      catch (e) { /* fall through to substring */ }
+      catch (e) { /* invalid regex: fall through to substring */ }
     }
     if (pat.indexOf('*') >= 0) {
       var re = new RegExp('^' + pat.split('*').map(function (part) {
@@ -417,7 +445,13 @@ function interceptletMain() {
     }
     return url.toLowerCase().indexOf(pat.toLowerCase()) >= 0;
   }
-  // fetch/XHR stop only on pattern match; forms always stop. Analytics never stops.
+  function isExcluded(url) {
+    return (state.exclude || '').split('\n').some(function (line) {
+      return matchOnePattern(url, line);
+    });
+  }
+  function matchesPattern(url) { return matchOnePattern(url, state.pattern); }
+  // fetch/XHR stop only on pattern match; forms always stop. Excluded URLs never stop or record.
   function shouldStop(kind, url) {
     if (!inScope(url) || isExcluded(url)) return false;
     return kind === 'form' || matchesPattern(url);
