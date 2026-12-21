@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Interceptlet — ブラウザだけでリクエストを止めて書き換える</title>
-<meta name="description" content="A bookmarklet that intercepts fetch, XHR and form submissions on any page, lets you edit URL, method, headers and body, then send or drop. No install, no proxy, no CORS wall.">
+<title>Interceptlet｜ブックマークレットでfetch/XHR・フォーム送信を止めて書き換える</title>
+<link rel="canonical" href="https://kurimob-cmd.github.io/Interceptlet/">
+<meta name="robots" content="index,follow">
+<meta name="description" content="ブックマークレットでfetch/XHR・フォーム送信を止めて書き換えるリクエスト・インターセプター。同一オリジンで動くのでCORSの壁なし、プロキシ・インストール不要。Bookmarklet request interceptor for fetch, XHR and forms — no proxy, no CORS wall.">
 <meta property="og:title" content="Interceptlet — Stop any request. Rewrite it. Send it.">
 <meta property="og:description" content="Bookmarklet request interceptor: hook fetch / XHR / form submit on any page, edit before sending. No install, no proxy, runs in the page so CORS does not apply.">
 <meta property="og:type" content="website">
@@ -74,11 +76,18 @@ details.mobile summary{min-height:44px;display:flex;align-items:center;cursor:po
 details.mobile .copyrow{justify-content:flex-start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head>
+
+.seo-guide{background:var(--panel);border:1px solid var(--line,var(--border));border-radius:16px;padding:20px;margin:16px auto;max-width:860px;text-align:left;line-height:1.75;font-size:15px}
+.seo-guide h2{font-size:20px;margin:0 0 12px}.seo-guide h3{font-size:16px;margin:18px 0 6px}.seo-guide h4{font-size:15px;margin:14px 0 4px}
+.seo-guide p{margin:6px 0;color:var(--ink,var(--text))}.seo-guide a{color:var(--cyan,var(--accent));display:inline-flex;align-items:center;min-height:44px}
+.seo-guide ol,.seo-guide ul{margin:6px 0;padding-left:1.4em}
+@media (max-width:700px){.seo-guide{padding:16px;margin:12px 8px}}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Interceptlet", "url": "https://kurimob-cmd.github.io/Interceptlet/", "description": "Bookmarklet request interceptor for fetch, XHR and form submissions. Runs in the page origin, so no CORS wall, no proxy, no install.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}, "inLanguage": ["ja", "en"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "CORSエラーは出ますか？", "acceptedAnswer": {"@type": "Answer", "text": "ページ自身のオリジンで動くため、同一オリジン宛ての通信ではCORSの壁がありません。別オリジン宛ては通常どおり相手側のCORS設定に従います。"}}, {"@type": "Question", "name": "プロキシや証明書は必要ですか？", "acceptedAnswer": {"@type": "Answer", "text": "不要です。ブックマークレットを対象ページで実行するだけです。ただしCSPの厳しいサイトではスマホ用ローダーがブロックされる場合があり、その場合はPCでフル版を使ってください。"}}, {"@type": "Question", "name": "何を書き換えられますか？", "acceptedAnswer": {"@type": "Answer", "text": "fetch、XMLHttpRequest、フォーム送信のURL・メソッド・ヘッダ・ボディです。hiddenフィールドも編集できます。OriginやCookieなどブラウザが自動で付ける禁止ヘッダは書き換えられません。"}}, {"@type": "Question", "name": "Will I hit CORS errors?", "acceptedAnswer": {"@type": "Answer", "text": "It runs in the page's own origin, so same-origin requests have no CORS wall. Cross-origin requests still follow the target site's CORS policy."}}, {"@type": "Question", "name": "Do I need a proxy or a certificate?", "acceptedAnswer": {"@type": "Answer", "text": "No. Just run the bookmarklet on the target page. On strict-CSP sites the mobile loader may be blocked; use the full version on desktop there."}}, {"@type": "Question", "name": "What can I rewrite?", "acceptedAnswer": {"@type": "Answer", "text": "The URL, method, headers and body of fetch, XMLHttpRequest and form submissions, including hidden fields. Forbidden headers such as Origin and Cookie are set by the browser and cannot be rewritten."}}]}]}</script>
+</head>
 <body>
 <div class="wrap">
 <header>
- <div class="logo"><span class="a">Intercept</span><span class="g">let</span></div>
+ <h1 class="logo" style="margin:0"><span class="a">Intercept</span><span class="g">let</span></h1>
  <div class="tag" data-ja="リクエストを止めて、書き換えて、送る。" data-en="Stop any request. Rewrite it. Send it.">リクエストを止めて、書き換えて、送る。</div>
  <p class="sub" data-ja="ブックマークレット型のリクエスト・インターセプター。任意のページで fetch / XHR / フォーム送信を横取りし、URL・メソッド・ヘッダ・ボディを編集してから送信（または破棄）できます。インストール不要、プロキシ不要。そのページ自身のオリジンで動くので CORS の壁がありません。"
     data-en="A bookmarklet request interceptor. On any page, hook fetch / XHR / form submissions and edit the URL, method, headers and body before sending — or drop it. No install, no proxy. It runs in the page's own origin, so CORS does not apply."></p>
@@ -194,6 +203,13 @@ details.mobile .copyrow{justify-content:flex-start}
  <h2 id="safeH"><span data-ja="注意" data-en="Safety">注意</span></h2>
  <p style="margin:0;font-size:14.5px" data-ja="これは自分のサイトや、許可のある検証環境で使うための道具です。他人のサイトのリクエストを書き換える行為は、利用規約違反や不正アクセスにあたる場合があります。スマホ用ローダー版は本体取得のため kurimob-cmd.github.io へ接続しますが、あなたのリクエスト内容を外部へ送信することはありません。処理はブラウザの中で完結します。"
     data-en="This is a tool for your own sites and authorized testing. Rewriting requests on someone else's site may violate their terms or the law. The mobile loader connects to kurimob-cmd.github.io to fetch its payload, but never sends your request data anywhere — processing stays inside your browser."></p>
+</section>
+
+
+<section class="seo-guide" aria-labelledby="seoGuideH">
+ <h2 id="seoGuideH">使い方とFAQ / Guide &amp; FAQ</h2>
+ <div lang="ja"><h3>Interceptletとは</h3><p>Interceptletは、インストール不要のブックマークレット型リクエスト・インターセプターです。任意のページでfetch、XMLHttpRequest、フォーム送信を横取りし、送信前にURL・メソッド・ヘッダ・ボディを書き換えて送る、または破棄できます。Burp Suiteやmitmproxyのようなプロキシ設定や証明書インストールは要りません。最大の差は、対象ページ自身のオリジン（同一オリジン）で動くことです。そのため同一オリジン宛ての通信ではCORSの壁がなく、ログイン済みの状態のまま検証できます。</p><h3>使い方</h3><ol><li>このページのボタンをブックマークバーへドラッグします（スマホは短いローダー版をコピーして登録）。</li><li>検証したいページでInterceptletを起動します。フォーム送信はそのまま止まります。</li><li>fetch / XHRを止める場合はURLパターン（部分一致・ワイルドカード・正規表現）を指定します。既定は記録のみで、通信量の多いサイトでも邪魔をしません。</li><li>内容を書き換えて送信、または破棄します。履歴にステータスとレスポンスが残ります。</li></ol><p>権限チェック、hiddenフィールドの改変テスト、想定外パラメータでのAPI動作確認など、自分のサイトや許可のある検証環境で使うための道具です。iframe内・WebSocket・Service Worker経由の通信は対象外で、ページ遷移やリロードでフックは消えます。処理はブラウザの中で完結し、リクエスト内容を外部へ送信しません。</p><h3>よくある質問（FAQ）</h3><h4>CORSエラーは出ますか？</h4><p>ページ自身のオリジンで動くため、同一オリジン宛ての通信ではCORSの壁がありません。別オリジン宛ては通常どおり相手側のCORS設定に従います。</p><h4>プロキシや証明書は必要ですか？</h4><p>不要です。ブックマークレットを対象ページで実行するだけです。ただしCSPの厳しいサイトではスマホ用ローダーがブロックされる場合があり、その場合はPCでフル版を使ってください。</p><h4>何を書き換えられますか？</h4><p>fetch、XMLHttpRequest、フォーム送信のURL・メソッド・ヘッダ・ボディです。hiddenフィールドも編集できます。OriginやCookieなどブラウザが自動で付ける禁止ヘッダは書き換えられません。</p></div>
+ <div lang="en"><h3>What is Interceptlet?</h3><p>Interceptlet is a bookmarklet request interceptor that needs no install. On any page it hooks fetch, XMLHttpRequest and form submissions so you can rewrite URL, method, headers and body before sending — or drop it. No proxy or certificate is needed, unlike Burp Suite or mitmproxy. The key difference: it runs in the page's own origin, so same-origin requests face no CORS wall and keep your logged-in session.</p><h3>How to use it</h3><ol><li>Drag the button on this page to your bookmarks bar (on mobile, copy the short loader instead).</li><li>Run Interceptlet on the page you want to test. Form submissions pause immediately.</li><li>To stop fetch / XHR, set a URL pattern (substring, wildcard or regex). The default is record-only, so busy sites are not disturbed.</li><li>Edit and send, or drop it. Status and response stay in the history.</li></ol><p>Use it for permission checks and hidden-field tests on your own sites or authorized testing only. Iframe, WebSocket and Service Worker traffic are out of scope; hooks disappear on reload. Your request data is never sent anywhere.</p><h3>FAQ</h3><h4>Will I hit CORS errors?</h4><p>It runs in the page's own origin, so same-origin requests have no CORS wall. Cross-origin requests still follow the target site's CORS policy.</p><h4>Do I need a proxy or a certificate?</h4><p>No. Just run the bookmarklet on the target page. On strict-CSP sites the mobile loader may be blocked; use the full version on desktop there.</p><h4>What can I rewrite?</h4><p>The URL, method, headers and body of fetch, XMLHttpRequest and form submissions, including hidden fields. Forbidden headers such as Origin and Cookie are set by the browser and cannot be rewritten.</p></div>
 </section>
 
 <footer>
@@ -976,8 +992,8 @@ function interceptletMain() {
       e.textContent = lang === 'ja' ? e.getAttribute('data-ja') : e.getAttribute('data-en');
     });
     document.title = lang === 'ja'
-      ? 'Interceptlet — ブラウザだけでリクエストを止めて書き換える'
-      : 'Interceptlet — Stop any request. Rewrite it. Send it.';
+      ? 'Interceptlet｜ブックマークレットでfetch/XHR・フォーム送信を止めて書き換える'
+      : 'Interceptlet — Bookmarklet Request Interceptor for fetch, XHR & Forms';
   }
   jaBtn.addEventListener('click', function(){ setLang('ja'); });
   enBtn.addEventListener('click', function(){ setLang('en'); });
