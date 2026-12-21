@@ -66,6 +66,12 @@ textarea{font-family:ui-monospace,monospace;font-size:14px;min-height:64px}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.9}
 footer a{color:var(--cyan)}
 .ghstar{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;margin-top:14px;border:1px solid var(--cyan);border-radius:999px;color:var(--cyan);font-weight:800;font-size:14.5px;text-decoration:none;background:#0a0e14}.ghstar:hover{background:var(--panel2)}
+.quicksteps{text-align:left;max-width:640px;margin:10px auto 4px;padding-left:1.5em}
+.quicksteps li{margin:6px 0}
+.trylink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
+details.mobile{text-align:left;border:1px solid var(--line);border-radius:12px;padding:2px 14px 14px;margin-top:16px;background:#0a0e14}
+details.mobile summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800;color:var(--cyan)}
+details.mobile .copyrow{justify-content:flex-start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -87,14 +93,22 @@ footer a{color:var(--cyan)}
 <div id="received" role="status"></div>
 
 <section class="card install" aria-labelledby="installH">
- <h2 id="installH"><span class="n">1.</span> <span data-ja="ブックマークバーへドラッグ" data-en="Drag to your bookmarks bar">ブックマークバーへドラッグ</span></h2>
+ <h2 id="installH"><span class="n">1.</span> <span data-ja="まずPCで試す（ドラッグ1回）" data-en="Try it on desktop first (one drag)">まずPCで試す（ドラッグ1回）</span></h2>
+ <ol class="quicksteps">
+  <li data-ja="下のボタンをブックマークバーへドラッグ＆ドロップする（バーが見えない場合は Ctrl+Shift+B、Macは Cmd+Shift+B）" data-en="Drag the button below onto your bookmarks bar (if hidden: Ctrl+Shift+B, Mac: Cmd+Shift+B)">下のボタンをブックマークバーへドラッグ＆ドロップする（バーが見えない場合は Ctrl+Shift+B、Macは Cmd+Shift+B）</li>
+  <li data-ja="登録した Interceptlet をこのページでクリックする（下のボタンをそのままクリックしても起動します）" data-en="Click the saved Interceptlet on this page (clicking the button below also runs it)">登録した Interceptlet をこのページでクリックする（下のボタンをそのままクリックしても起動します）</li>
+  <li data-ja="自己テスト: 下のデモで「フォームを送信」を押す。送信前に止まってパネルが出れば成功です" data-en="Self-test: press “Submit form” in the demo below. If it stops before sending and the panel appears, it works">自己テスト: 下のデモで「フォームを送信」を押す。送信前に止まってパネルが出れば成功です</li>
+ </ol>
  <p><a id="bmLink" class="dragbtn" href="#" draggable="true">🪝 Interceptlet</a></p>
  <p style="margin:0"><a class="ghstar" href="https://github.com/kurimob-cmd/Interceptlet" target="_blank" rel="noopener" data-ja="★ GitHub — 役に立ったらスターを。開発の励みになります" data-en="★ GitHub — if this helps, a star keeps it going">★ GitHub — 役に立ったらスターを。開発の励みになります</a></p>
- <p class="hint" data-ja="このボタンをブックマークバーにドラッグ＆ドロップするだけ。クリックするとこのページ上でそのまま起動するので、下のデモで試せます。ブックマークバーが見えない場合は Ctrl+Shift+B（Mac: Cmd+Shift+B）。"
-    data-en="Drag this button onto your bookmarks bar. Clicking it runs Interceptlet on this page, so you can try the demo below. If the bar is hidden: Ctrl+Shift+B (Mac: Cmd+Shift+B)."></p>
+ <div class="copyrow">
+  <a class="btn trylink" href="#demo" data-ja="自己テストへ（デモフォーム）" data-en="Go to the self-test (demo form)">自己テストへ（デモフォーム）</a>
+ </div>
+ <details class="mobile" id="mobileInstall">
+ <summary><span data-ja="スマホに入れる（番号付き手順）" data-en="Install on mobile (numbered steps)">スマホに入れる（番号付き手順）</span></summary>
  <div class="copyrow">
   <button class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
-  <span id="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
+  <span id="copyMsg" class="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
  </div>
  <p class="hint" data-ja="スマホではこちらを使ってください。約1,260文字の短いコードで、本体（payload.js）をこのサイトから読み込みます。フル版は約6万文字あり、スマホのブックマーク編集では途中で切れて動かないことがあります。"
     data-en="Use this on mobile: a short ~1,260-character loader that fetches the payload from this site. The full version is ~60,000 characters and can get truncated when pasted into a mobile bookmark editor."></p>
@@ -107,8 +121,10 @@ footer a{color:var(--cyan)}
   <li data-ja="iPhone Safari: 対象ページを開いたままブックマーク一覧から interceptlet をタップ（またはアドレスバーに名前を入力して候補をタップ）" data-en="iPhone Safari: while viewing the target page, tap interceptlet in your bookmarks (or type its name in the address bar and tap the suggestion)"></li>
   <li data-ja="起動するとまず画面下に「Interceptlet loading...」が出て、続いてパネルが開きます。loading すら出ない場合はブックマークレット自体が実行されていません（URLが javascript: で始まっているか、検索候補ではなく☆付きブックマーク候補をタップしたか、新規タブページではなく通常のページで実行したかを確認）。loading のあとエラーが出る場合は、そのサイトのCSPで外部スクリプトがブロックされています" data-en="On launch, an 'Interceptlet loading...' toast appears at the bottom, then the panel opens. If not even the toast appears, the bookmarklet itself did not run — check the URL starts with javascript:, that you tapped the bookmark suggestion (star), not a search suggestion, and that you are on a normal page, not a new-tab page. An error after the toast means the site's CSP blocks external scripts"></li>
  </ol>
+ </details>
  <div class="copyrow">
   <button class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用／約6万文字）" data-en="Copy full code (desktop / manual, ~60k chars)">フル版コードをコピー（PC・手動登録用／約6万文字）</button>
+  <span class="copyMsg" role="status" aria-live="polite" style="align-self:center;color:var(--green);font-weight:700"></span>
  </div>
  <p class="hint" data-ja="ローダー版は外部スクリプト読み込みのため、CSPの厳しいサイトではブロックされることがあります。その場合はフル版（ドラッグ登録）を使ってください。フル版はスマホでは切れる可能性があるためPC向けです。"
     data-en="The loader fetches an external script, so sites with a strict CSP may block it — use the full version (drag install) there. The full version is desktop-oriented; it may truncate on mobile."></p>
@@ -132,10 +148,10 @@ footer a{color:var(--cyan)}
  </ol>
 </section>
 
-<section class="card" aria-labelledby="demoH">
- <h2 id="demoH"><span class="n">3.</span> <span data-ja="このページで試す" data-en="Try it on this page">このページで試す</span></h2>
- <p class="hint" style="margin-top:0" data-ja="まず上のボタンをクリックして Interceptlet を起動してください。フォーム送信はそのまま止まります。fetch / XHR は記録のみなので、止めたい場合はパネルのURLパターンに jsonplaceholder と入れてから実行してください。"
-    data-en="First click the button above to start Interceptlet here. The form submit stops as-is. fetch / XHR are record-only — to stop them, put jsonplaceholder in the panel URL pattern first."></p>
+<section class="card" id="demo" aria-labelledby="demoH">
+ <h2 id="demoH"><span class="n">3.</span> <span data-ja="自己テスト: このページで止めてみる" data-en="Self-test: stop a submit on this page">自己テスト: このページで止めてみる</span></h2>
+ <p class="hint" style="margin-top:0" data-ja="① 上のボタン（または登録したブックマークレット）をクリックして起動 → ②「フォームを送信」を押す → ③ 送信前に止まってパネルが出れば成功。値を書き換えて「送信」すると、受け取った内容がページ上部に表示されます。fetch / XHR は記録のみなので、止めたい場合はパネルのURLパターンに jsonplaceholder と入れてから実行してください。"
+    data-en="1) Click the button above (or your saved bookmarklet) to start it. 2) Press “Submit form”. 3) If it stops before sending and the panel appears, it works. Edit a value and hit Send, and what was received shows at the top of the page. fetch / XHR are record-only — to stop them, put jsonplaceholder in the panel URL pattern first."></p>
  <form id="demoForm" method="get" action="">
   <label class="f" for="demoName" data-ja="名前（フォーム送信デモ）" data-en="Name (form demo)">名前（フォーム送信デモ）</label>
   <input type="text" id="demoName" name="name" value="yoshi">
@@ -936,15 +952,15 @@ function interceptletMain() {
   var link = document.getElementById('bmLink');
   link.href = code;
   function copyText(text){
-    var msg = document.getElementById('copyMsg');
-    function done(){ msg.textContent = (document.documentElement.lang === 'ja' ? 'コピーしました（' : 'Copied (') + text.length + (document.documentElement.lang === 'ja' ? '文字）' : ' chars)'); }
+    var msgs = document.querySelectorAll('.copyMsg');
+    function done(){ msgs.forEach(function(m){ m.textContent = (document.documentElement.lang === 'ja' ? 'コピーしました（' : 'Copied (') + text.length + (document.documentElement.lang === 'ja' ? '文字）' : ' chars)'); }); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
     } else fallback();
     function fallback(){
       var ta = document.createElement('textarea');
       ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = text; }
+      try { document.execCommand('copy'); done(); } catch(e){ msgs.forEach(function(m){ m.textContent = text; }); }
       ta.remove();
     }
   }
@@ -966,6 +982,9 @@ function interceptletMain() {
   jaBtn.addEventListener('click', function(){ setLang('ja'); });
   enBtn.addEventListener('click', function(){ setLang('en'); });
   setLang((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+  if (window.matchMedia('(pointer:coarse)').matches || window.innerWidth < 700) {
+    document.getElementById('mobileInstall').open = true;
+  }
   // received banner (form demo navigation)
   var params = new URLSearchParams(location.search);
   if (params.has('name') || params.has('message')) {
