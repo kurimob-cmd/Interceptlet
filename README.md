@@ -40,4 +40,3 @@ For your own sites and authorized testing. The mobile loader connects to kurimob
 
 Single HTML file, ja/en. `payload.js` is the readable source of the bookmarklet embedded in `index.html`.
 
-<!-- redeploy trigger: GitHub Pages deploy timed out on 2026-12-14 -->
