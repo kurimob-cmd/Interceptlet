@@ -1,8 +1,12 @@
 # Interceptlet
 
+[日本語README](README.ja.md)
+
 **Stop any request. Rewrite it. Send it.**
 
 A bookmarklet request interceptor. On any page, hook `fetch` / `XMLHttpRequest` / form submissions and edit the URL, method, headers and body before sending — or drop the request entirely.
+
+Unlike Burp Suite or mitmproxy, there is no proxy to configure and no certificate to install: **no install, works on your phone too, and because it runs in the page's own origin, CORS does not apply** to same-origin requests.
 
 - No install, no extension, no proxy
 - Runs in the page's own origin, so **CORS does not apply**
